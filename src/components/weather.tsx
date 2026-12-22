@@ -1,3 +1,4 @@
+import { useClock } from "./clock";
 import { formatDate } from "@/lib/dates";
 import { describe } from "@/lib/weather/describe";
 import type { HourWeather, WeatherReport } from "@/lib/weather/types";
@@ -23,6 +24,7 @@ export function WeatherPanel({ date, stops }: { date: string; stops: { label: st
 }
 
 function StopWeather({ label, name, date, weather: { data, loading } }: { label: string; name: string; date: string; weather: WeatherState }) {
+  const { time } = useClock();
   if (loading) return <div role="status" className="skeleton h-37 rounded-2xl"><span className="sr-only">Loading weather for {name}</span></div>;
   if (data?.status !== "ok") {
     return (
@@ -43,7 +45,7 @@ function StopWeather({ label, name, date, weather: { data, loading } }: { label:
     ["Feels like", `${day.feelsMin}° to ${day.feelsMax}°`],
     ["Rain or snow", day.rain === null ? "Not known" : `${day.rain}%`],
     ["Wind", `${day.wind} km/h`],
-    ["Sun", `${day.sunrise} to ${day.sunset}`],
+    ["Sun", time(`${day.sunrise} to ${day.sunset}`)],
   ];
   return (
     <div className="glass min-h-37 min-w-0 rounded-2xl p-4">

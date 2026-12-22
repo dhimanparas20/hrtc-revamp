@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, ExternalLink, LoaderCircle, X } from "lucide-react";
+import { busLabel, track } from "@/lib/analytics/track";
 import { formatDate } from "@/lib/dates";
 import { rupees } from "@/lib/filters";
 import {
@@ -13,6 +14,7 @@ import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } fro
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { useApi } from "@/lib/use-api";
 import { BookingSummary } from "./booking-summary";
+import { useClock } from "./clock";
 import { Field } from "./field";
 import { SeatMap } from "./seat-map";
 
@@ -30,6 +32,7 @@ interface Props {
 }
 
 export function SeatSheet({ service, from, to, date, onClose }: Props) {
+  const { time } = useClock();
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -53,6 +56,15 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   if (stops.dropId) params.set("dropId", stops.dropId);
   const { data, error, loading, reload } = useApi<SeatResponse>(`/api/seats?${params}`);
   const total = passengers.reduce((sum, p) => sum + p.fare, 0);
+
+  /** The journey only. Passenger and contact details are never tracked. */
+  const journey = { from: from.id, to: to.id, date, bus: busLabel(service.busType), dep: service.departure };
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    track("seats", { from: from.id, to: to.id, date, bus: busLabel(service.busType), dep: service.departure });
+  }, [from.id, to.id, date, service]);
 
   useEffect(() => {
     const el = dialog.current;
@@ -88,7 +100,10 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 
   function open(booking: Handoff) {
     setStatus("opening");
-    void startHandoff(booking).then(setStatus);
+    void startHandoff(booking).then((result) => {
+      setStatus(result);
+      track("handoff", { ...journey, outcome: result });
+    });
   }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -101,6 +116,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
       return;
     }
     go("summary");
+    track("summary", { ...journey, n: passengers.length });
   }
 
   /** Runs straight from the click, or the browser blocks the new tab. */
@@ -109,6 +125,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
     setHandoff(booking);
     open(booking);
     go("handoff");
+    track("pay", { ...journey, n: passengers.length });
   }
 
   /** Clears a field's message as soon as it is edited. */
@@ -134,7 +151,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
             <h2 id={titleId} className="text-lg leading-tight font-bold sm:text-xl">
               {TITLES[step]}
             </h2>
-            <p className="truncate text-sm text-muted">{formatDate(date)}, {service.departure}, {service.busType}</p>
+            <p className="truncate text-sm text-muted">{formatDate(date)}, {time(service.departure)}, {service.busType}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><X className="size-5" /></button>
         </header>
@@ -160,7 +177,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
                 <Field label="Alternate boarding point (optional)" name="alternate-stop" value={alternateStop} onChange={(v) => setAlternateStop(cleanAlternateStop(v))}
                   maxLength={ALTERNATE_STOP_MAX} autoComplete="off" hint="Confirm it with the enquiry desk at the starting bus station. HRTC does not guarantee it." />
                 <StopSelect label="Get off at" stops={data.dropping} value={data.dropId} onChange={(dropId) => changeStop({ dropId })} />
-                {data.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{data.layout.cancellationNote}</p>}
+                {data.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{time(data.layout.cancellationNote)}</p>}
                 <p className="text-sm text-muted">Fares shown are HRTC&apos;s standard fares. For Smart Card or other concessions, book on HRTC directly.</p>
               </div>
               <SeatMap layout={data.layout} selected={passengers.map((p) => p.seat)} onToggle={toggle} />
@@ -241,7 +258,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               )}
               <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">+ HRTC charges</span></p>
             </div>
-            {step === "seats" && <button type="button" disabled={!passengers.length || loading} onClick={() => go("passengers")} className="btn btn-primary shrink-0">Continue</button>}
+            {step === "seats" && <button type="button" disabled={!passengers.length || loading} onClick={() => { go("passengers"); track("passengers", { ...journey, n: passengers.length }); }} className="btn btn-primary shrink-0">Continue</button>}
             {step === "passengers" && <button type="submit" form="booking" className="btn btn-primary shrink-0">Review booking</button>}
             {step === "summary" && <button type="button" onClick={pay} className="btn btn-primary shrink-0">Pay on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>}
           </footer>
@@ -252,11 +269,12 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 }
 
 function StopSelect({ label, stops, value, onChange }: { label: string; stops: StopOption[]; value: string; onChange: (id: string) => void }) {
+  const { time } = useClock();
   return (
     <label className="block min-w-0 text-sm font-bold">
       <span className="mb-1.5 block">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold text-ellipsis">
-        {stops.map((s) => <option key={s.id} value={s.id} className="bg-surface">{s.time ? `${s.time}  ${s.name}` : s.name}</option>)}
+        {stops.map((s) => <option key={s.id} value={s.id} className="bg-surface">{s.time ? `${time(s.time)}  ${s.name}` : s.name}</option>)}
       </select>
     </label>
   );

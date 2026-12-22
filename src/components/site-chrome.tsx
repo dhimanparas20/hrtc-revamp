@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
+import { AlertsBell } from "./alerts-bell";
+import { ClockToggle } from "./clock";
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
@@ -12,11 +14,13 @@ export function SiteHeader() {
             <path d="M8 46 24 20l9 14 6-9 17 21z" fill="#fff" />
             <circle cx="46" cy="17" r="6" fill="#f0a92b" />
           </svg>
-          <span className="font-display text-lg leading-none font-bold">Pahadi Bus</span>
+          <span className="font-display text-lg leading-none font-bold max-[439px]:sr-only">Pahadi Bus</span>
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-1">
+        <nav aria-label="Main" className="flex items-center gap-1.5">
           <Link href="/ticket" className="btn px-3 text-sm hover:underline">My ticket</Link>
           <Link href="/cancel" className="btn hidden px-3 text-sm hover:underline sm:inline-flex">Cancel</Link>
+          <AlertsBell />
+          <ClockToggle />
           <ThemeToggle />
         </nav>
       </div>
@@ -29,17 +33,24 @@ export function SiteFooter() {
   return (
     <footer className="mt-16">
       <div className="weave" aria-hidden="true" />
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] text-sm text-muted md:flex-row md:items-start md:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 pt-7 pb-2 text-sm text-muted md:flex-row md:items-start md:justify-between">
         <p className="max-w-prose">
           Pahadi Bus is an independent project and is not affiliated with HRTC. Timings, seats and fares come from HRTC.
           Payment, tickets, cancellations and refunds are handled on the HRTC website.
         </p>
         <ul className="flex flex-wrap gap-x-5">
+          <li><Link href="/buses" className={style}>Bus routes</Link></li>
           <li><Link href="/ticket" className={style}>Find a ticket</Link></li>
           <li><Link href="/cancel" className={style}>Cancel a ticket</Link></li>
+          <li><Link href="/alerts" className={style}>Alerts</Link></li>
+          <li><Link href="/feedback" className={style}>Send feedback</Link></li>
+          <li><Link href="/privacy" className={style}>Privacy</Link></li>
           <li><a href={HRTC_HOME} target="_blank" rel="noreferrer" className={style}>HRTC website</a></li>
         </ul>
       </div>
+      <p className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-sm font-semibold text-muted">
+        Built with <span role="img" aria-label="love">❤️</span> by <a href="https://github.com/dhimanparas20" target="_blank" rel="noreferrer" className={style}>dhimanparas20</a>
+      </p>
     </footer>
   );
 }

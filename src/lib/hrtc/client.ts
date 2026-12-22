@@ -28,6 +28,8 @@ const DAY = 24 * HOUR;
 const ORIGINS: CachePolicy = { freshMs: 12 * HOUR, staleMs: 7 * DAY };
 const DESTINATIONS: CachePolicy = { freshMs: 6 * HOUR, staleMs: 7 * DAY };
 const SERVICES: CachePolicy = { freshMs: 30_000, staleMs: MINUTE };
+// For the public route pages, which show times and fares but no seat counts.
+const TIMETABLE: CachePolicy = { freshMs: 6 * HOUR, staleMs: 18 * HOUR };
 const BUS_STATUS: CachePolicy = { freshMs: MINUTE, staleMs: 0 };
 
 async function request(url: string, init: RequestInit = {}): Promise<Response> {
@@ -74,16 +76,23 @@ export function getDestinations(originId: string): Promise<Place[]> {
     }));
 }
 
+async function loadServices(from: string, to: string, date: string): Promise<SearchResult> {
+  return parsed(async () => {
+    const params = new URLSearchParams({
+      txtJourneyDate: toHrtcDate(date), startPlaceId: from, endPlaceId: to,
+      ajaxAction: "fw", singleLady: "", qryType: "0",
+    });
+    const res = await request(`${HRTC_BASE}/forward/booking/avail/services.do?${params}`, { method: "POST" });
+    return { ...parseServices(await res.text()), fetchedAt: new Date().toISOString() };
+  });
+}
+
 export function searchServices(from: string, to: string, date: string): Promise<SearchResult> {
-  return cached(`services:${from}:${to}:${date}`, SERVICES, () =>
-    parsed(async () => {
-      const params = new URLSearchParams({
-        txtJourneyDate: toHrtcDate(date), startPlaceId: from, endPlaceId: to,
-        ajaxAction: "fw", singleLady: "", qryType: "0",
-      });
-      const res = await request(`${HRTC_BASE}/forward/booking/avail/services.do?${params}`, { method: "POST" });
-      return { ...parseServices(await res.text()), fetchedAt: new Date().toISOString() };
-    }));
+  return cached(`services:${from}:${to}:${date}`, SERVICES, () => loadServices(from, to, date));
+}
+
+export function getTimetable(from: string, to: string, date: string): Promise<SearchResult> {
+  return cached(`timetable:${from}:${to}:${date}`, TIMETABLE, () => loadServices(from, to, date));
 }
 
 export function getSeats(q: SeatQuery, boardId?: string, dropId?: string): Promise<SeatResponse> {

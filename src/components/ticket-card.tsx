@@ -1,9 +1,13 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
 import type { TicketLeg } from "@/lib/hrtc/types";
+import { useClock } from "./clock";
 
 const SUMMARY = /^(source|destination|journey date|dep\.? ?time|status$)/i;
 
 export function TicketCard({ leg }: { leg: TicketLeg }) {
+  const { time } = useClock();
   const find = (pattern: RegExp) => leg.details.find(([name]) => pattern.test(name))?.[1];
   const status = find(/^status$/i);
   return (
@@ -18,7 +22,7 @@ export function TicketCard({ leg }: { leg: TicketLeg }) {
           {find(/^source/i)} <ArrowRight className="size-5 text-accent" aria-label="to" /> {find(/^destination/i)}
         </h2>
         <p className="mt-1 text-lg font-semibold">
-          {[find(/^journey date/i), find(/^dep\.? ?time/i)].filter(Boolean).join(", ")}
+          {time([find(/^journey date/i), find(/^dep\.? ?time/i)].filter(Boolean).join(", "))}
         </p>
         <ul className="mt-5 grid gap-2.5">
           {leg.passengers.map((p) => (
@@ -36,12 +40,13 @@ export function TicketCard({ leg }: { leg: TicketLeg }) {
 }
 
 export function DetailList({ details }: { details: [string, string][] }) {
+  const { time } = useClock();
   return (
     <dl className="mt-5 grid grid-cols-1 gap-x-8 min-[420px]:grid-cols-2">
       {details.map(([name, value], i) => (
         <div key={`${name}-${i}`} className="min-w-0 border-t border-line py-2.5">
           <dt className="text-sm text-muted">{name}</dt>
-          <dd className="font-bold wrap-anywhere">{value}</dd>
+          <dd className="font-bold wrap-anywhere">{time(value)}</dd>
         </div>
       ))}
     </dl>

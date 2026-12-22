@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, Printer } from "lucide-react";
+import { track } from "@/lib/analytics/track";
 import { isIsoDate } from "@/lib/dates";
 import { postForm } from "@/lib/hrtc/post-form";
 import {
@@ -36,7 +37,7 @@ export function TicketTools({ today }: { today: string }) {
 }
 
 /** Posts JSON to our API. Only the latest request may set the result. */
-function useLookup<T>(url: string) {
+function useLookup<T extends { status: "found" | "rejected" | "unreadable" }>(url: string, event: "ticket" | "bus_status") {
   const latest = useRef(0);
   const [state, setState] = useState<{ loading: boolean; data?: T; error?: string }>({ loading: false });
   async function run(body: unknown) {
@@ -50,6 +51,8 @@ function useLookup<T>(url: string) {
     } catch {
       next = { loading: false, error: "You appear to be offline. Check your connection and try again." };
     }
+    // The result only. Ticket and mobile numbers are never tracked.
+    track(event, { outcome: next.data?.status ?? "error" });
     if (id === latest.current) setState(next);
   }
   const clear = () => { latest.current++; setState({ loading: false }); };
@@ -71,7 +74,7 @@ function Problem({ children }: { children: React.ReactNode }) {
 function FindTicket() {
   const [input, setInput] = useState({ ticket: "", mobile: "" });
   const [errors, setErrors] = useState<ReturnType<typeof checkTicket>>({});
-  const { loading, data, error, run, clear } = useLookup<TicketLookup>("/api/tickets");
+  const { loading, data, error, run, clear } = useLookup<TicketLookup>("/api/tickets", "ticket");
   const openOnHrtc = (
     <button type="button" onClick={() => postForm(ticketForm(input.ticket, input.mobile))} className="btn raised-sm">
       Open on HRTC <ExternalLink className="size-4" aria-hidden="true" />
@@ -100,7 +103,7 @@ function FindTicket() {
             <div className="flex flex-wrap gap-3 print:hidden">
               <button type="button" onClick={() => window.print()} className="btn btn-primary"><Printer className="size-4" aria-hidden="true" /> Print or save as PDF</button>
               {openOnHrtc}
-              <button type="button" onClick={() => postForm(cancelForm(input.ticket, input.mobile))} className="btn raised-sm text-accent">
+              <button type="button" onClick={() => { postForm(cancelForm(input.ticket, input.mobile)); track("cancel"); }} className="btn raised-sm text-accent">
                 Cancel on HRTC <ExternalLink className="size-4" aria-hidden="true" />
               </button>
             </div>
@@ -135,6 +138,7 @@ function PaymentStatus({ today }: { today: string }) {
       setErrors(found);
       if (focusFirstError(e.currentTarget, found)) return;
       postForm(paymentStatusForm(by === "reference" ? { by, reference: value } : by === "mobile" ? { by, mobile: value, date } : { by, email: value, date }));
+      track("payment");
     }}>
       <p>Paid but no ticket? Check what happened to the payment. HRTC may send you a code, so this opens on its site.</p>
       <Choice label="Look up by" value={by} options={[["reference", "OB reference"], ["mobile", "Mobile number"], ["email", "Email"]]} onChange={(v) => { setBy(v); setValue(""); setErrors({}); }} />
@@ -153,7 +157,7 @@ function BusStatus({ today }: { today: string }) {
   const [value, setValue] = useState("");
   const [date, setDate] = useState(today);
   const [errors, setErrors] = useState<{ value?: string; date?: string }>({});
-  const { loading, data, error, run, clear } = useLookup<ServiceStatusLookup>("/api/bus-status");
+  const { loading, data, error, run, clear } = useLookup<ServiceStatusLookup>("/api/bus-status", "bus_status");
   const query: ServiceStatusQuery = by === "ticket" ? { by, ticket: value } : { by, service: value, date };
   return (
     <>

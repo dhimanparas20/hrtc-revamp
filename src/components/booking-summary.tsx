@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/dates";
 import { formatDuration, rupees } from "@/lib/filters";
 import { cleanAlternateStop, fareSummary, type Contact, type Passenger } from "@/lib/hrtc/handoff";
 import type { BusService, Place, SeatResponse } from "@/lib/hrtc/types";
+import { useClock } from "./clock";
 import { DetailList } from "./ticket-card";
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function BookingSummary({ service: s, from, to, date, seats, passengers, contact, alternateStop, onEditSeats, onEditPassengers }: Props) {
+  const { time } = useClock();
   const board = seats.boarding.find((stop) => stop.id === seats.boardId);
   const drop = seats.dropping.find((stop) => stop.id === seats.dropId);
   const fare = fareSummary(passengers, Number(seats.layout.formFields.forwardAdultFare));
@@ -49,7 +51,7 @@ export function BookingSummary({ service: s, from, to, date, seats, passengers, 
             <EditButton label="Change seats or stops" onClick={onEditSeats} />
           </div>
           <p className="mt-1 font-semibold">
-            {formatDate(date, "long")}, {s.departure} to {s.arrival}
+            {formatDate(date, "long")}, {time(`${s.departure} to ${s.arrival}`)}
             {s.booking && s.booking.arrivalDay > 0 && ` (+${s.booking.arrivalDay} day)`}
           </p>
           <DetailList details={journey.filter(([, value]) => value)} />
@@ -90,7 +92,7 @@ export function BookingSummary({ service: s, from, to, date, seats, passengers, 
         {fare.children > 0 && <p className="mt-3 text-sm text-muted">This counts children at the adult fare. HRTC may charge less for them and shows the final amount.</p>}
       </section>
 
-      {seats.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{seats.layout.cancellationNote}</p>}
+      {seats.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{time(seats.layout.cancellationNote)}</p>}
       <p className="text-sm text-muted">Paying on HRTC opens a new tab and holds your seats there. The ticket is confirmed only after payment.</p>
     </div>
   );

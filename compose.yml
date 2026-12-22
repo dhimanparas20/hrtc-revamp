@@ -1,15 +1,20 @@
 services:
   web:
-    build: .
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-}
     image: hrtc-revamp
     restart: unless-stopped
     init: true
     ports:
       - "${PORT:-3000}:3000"
     environment:
-      # Leave empty to cache in memory. For the bundled Redis, start with
+      # Needed for the admin panel, analytics and alerts. For the bundled Redis, start with
       # "--profile redis" and set REDIS_URL=redis://redis:6379 in .env
       REDIS_URL: ${REDIS_URL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     read_only: true
     tmpfs:
       - /tmp
@@ -22,4 +27,9 @@ services:
     image: redis:8-alpine
     profiles: [redis]
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

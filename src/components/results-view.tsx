@@ -1,17 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronLeft, ChevronRight, Pencil, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Pencil, } from "lucide-react";
+import { track } from "@/lib/analytics/track";
 import { addDays, formatDate, isBookableDate } from "@/lib/dates";
-import { EMPTY_FILTERS, filterServices, KINDS, SORTS, TIMES, type Filters } from "@/lib/filters";
+import { DEFAULT_ORDER, EMPTY_FILTERS, filterServices, groupServices, type Filters, type Order } from "@/lib/filters";
 import type { BusService, Place, SearchResult } from "@/lib/hrtc/types";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { searchHref, type Trip } from "@/lib/trip";
 import { useApi } from "@/lib/use-api";
 import { arrivalHour } from "@/lib/weather/describe";
 import type { WeatherReport } from "@/lib/weather/types";
+import { RouteNotices } from "./alert-notices";
+import { useClock } from "./clock";
 import { BusCard } from "./bus-card";
+import { ResultFilters } from "./result-filters";
 import { SearchForm } from "./search-form";
 import { SeatSheet } from "./seat-sheet";
 import { WeatherPanel } from "./weather";
@@ -87,22 +91,31 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
   );
 }
 
-const chip = (on: boolean) =>
-  `min-h-11 shrink-0 rounded-full px-4 text-sm font-bold ${on ? "bg-primary text-on-primary border border-transparent" : "raised-sm"}`;
+const PAGE = 20;
 
 function LegResults({ from, to, date, weather }: { from: Place; to: Place; date: string; weather?: WeatherReport }) {
   const { data, error, loading, reload } = useApi<SearchResult>(
     `/api/services?${new URLSearchParams({ from: from.id, to: to.id, date })}`,
   );
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [order, setOrder] = useState<Order>(DEFAULT_ORDER);
+  const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<BusService | null>(null);
-  const visible = useMemo(() => filterServices(data?.services ?? [], filters), [data, filters]);
-  const kinds = KINDS.filter(([k]) => data?.services.some((s) => s.kind === k));
-  const toggle = <K extends "kinds" | "times">(key: K, value: Filters[K][number]) =>
-    setFilters((f) => {
-      const list = f[key] as string[];
-      return { ...f, [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] };
-    });
+  const { time } = useClock();
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current || (!data && !error)) return;
+    counted.current = true;
+    const n = data?.services.length;
+    track("search", { from: from.id, to: to.id, date, n, outcome: n === undefined ? "error" : n ? "ok" : "empty" });
+  }, [data, error, from.id, to.id, date]);
+  const visible = useMemo(() => filterServices(data?.services ?? [], filters, order), [data, filters, order]);
+  const groups = groupServices(visible, order.group);
+  // Paging runs through the groups in order.
+  const shown = groups.map((g, i) => {
+    const before = groups.slice(0, i).reduce((n, x) => n + x.services.length, 0);
+    return { ...g, total: g.services.length, services: g.services.slice(0, Math.max(0, limit - before)) };
+  }).filter((g) => g.services.length);
 
   if (loading) {
     return (
@@ -121,44 +134,47 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
     );
   }
   if (!data.services.length) {
-    return <Message title="No buses on this date" text={data.notice ?? "HRTC has no online services for this route and date. Try another day or a nearby stop."} />;
+    return (
+      <>
+        <RouteNotices from={from} to={to} buses={[]} />
+        <Message title="No buses on this date" text={data.notice ?? "HRTC has no online services for this route and date. Try another day or a nearby stop."} />
+      </>
+    );
   }
 
   return (
+    <>
+    <RouteNotices from={from} to={to} buses={data.services.map((s) => s.number)} />
     <section aria-label="Bus results" className="mt-6">
-      <div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filters">
-        {kinds.length > 1 && kinds.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={filters.kinds.includes(value)} onClick={() => toggle("kinds", value)} className={chip(filters.kinds.includes(value))}>{label}</button>
-        ))}
-        {TIMES.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={filters.times.includes(value)} onClick={() => toggle("times", value)} className={chip(filters.times.includes(value))}>{label}</button>
-        ))}
-      </div>
-      <div className="mt-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p aria-live="polite" className="font-bold">{visible.length} {visible.length === 1 ? "bus" : "buses"}</p>
-        <div className="flex items-center gap-2.5">
-          <label className="flex items-center gap-2 text-sm font-bold">
-            <span className="hidden sm:inline">Sort by</span>
-            <select aria-label="Sort by" value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as Filters["sort"] }))} className="raised-sm h-11 rounded-xl px-3 text-base">
-              {SORTS.map(([value, label]) => <option key={value} value={value} className="bg-surface">{label}</option>)}
-            </select>
-          </label>
-          <button type="button" onClick={reload} aria-label="Refresh seats and fares" className="raised-sm grid size-11 place-items-center rounded-xl"><RefreshCw className="size-4" /></button>
-        </div>
-      </div>
+      <ResultFilters services={data.services} filters={filters} order={order} shown={visible.length} onRefresh={reload}
+        onFilters={(next) => { setFilters(next); setLimit(PAGE); }} onOrder={(next) => { setOrder(next); setLimit(PAGE); }} />
       {visible.length ? (
-        <ul className="grid gap-5">
-          {visible.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} /></li>)}
-        </ul>
+        <>
+          {shown.map((g) => (
+            <div key={g.label} className="mb-7 last:mb-0">
+              {g.label && <h2 className="mb-3 text-lg font-bold">{time(g.label)} <span className="font-sans text-sm font-semibold text-muted">{g.total} {g.total === 1 ? "bus" : "buses"}</span></h2>}
+              <ul className="grid gap-5">
+                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} /></li>)}
+              </ul>
+            </div>
+          ))}
+          {visible.length > limit && (
+            <div className="mt-6 text-center">
+              <p className="mb-3 text-sm text-muted">Showing {limit} of {visible.length}</p>
+              <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="btn raised-sm">Show {Math.min(PAGE, visible.length - limit)} more</button>
+            </div>
+          )}
+        </>
       ) : (
         <Message title="No buses match these filters" text="Remove a filter to see more departures.">
-          <button type="button" onClick={() => setFilters((f) => ({ ...EMPTY_FILTERS, sort: f.sort }))} className="btn btn-primary">Clear filters</button>
+          <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="btn btn-primary">Clear filters</button>
         </Message>
       )}
       {selected?.booking && (
         <SeatSheet key={selected.serviceId} service={selected} from={from} to={to} date={date} onClose={() => setSelected(null)} />
       )}
     </section>
+    </>
   );
 }
 

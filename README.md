@@ -2,7 +2,7 @@
 
 A faster, responsive way to search Himachal Road Transport Corporation (HRTC) buses, compare fares, pick a seat and look up a ticket. HRTC still takes the payment and issues the ticket on its own website.
 
-The working name in the interface is **Pahadi Bus**.
+The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc.vercel.app/
 
 > **Independent project.** This is not an HRTC website and is not affiliated with, endorsed by or operated by HRTC or AbhiBus. Bus data belongs to its owners.
 >
@@ -20,6 +20,9 @@ The working name in the interface is **Pahadi Bus**.
 - [How it works](#how-it-works)
 - [Caching](#caching)
 - [Weather](#weather)
+- [Alerts and reports](#alerts-and-reports)
+- [Admin panel](#admin-panel)
+- [Search engines and AI assistants](#search-engines-and-ai-assistants)
 - [API](#api)
 - [Project structure](#project-structure)
 - [Testing](#testing)
@@ -42,6 +45,10 @@ The working name in the interface is **Pahadi Bus**.
 |---|---|
 | ![Booking summary with sample passenger data](docs/screenshots/summary.jpg) | Journey, passengers and fare to check before HRTC opens. |
 
+| Admin overview (sample data) | Alerts (sample data) |
+|---|---|
+| ![Admin overview with visitors, searches and booking steps](docs/screenshots/admin.jpg) | <img src="docs/screenshots/mobile-alerts.jpg" alt="Alerts panel on a phone" width="260"> |
+
 | Home on a phone | Seat map on a phone | Summary on a phone |
 |---|---|---|
 | <img src="docs/screenshots/mobile-home.jpg" alt="Home page on a phone" width="260"> | <img src="docs/screenshots/mobile-seats.jpg" alt="Seat map on a phone" width="260"> | <img src="docs/screenshots/mobile-summary.jpg" alt="Booking summary on a phone" width="260"> |
@@ -51,7 +58,10 @@ The working name in the interface is **Pahadi Bus**.
 **Search**
 - Every starting stop HRTC lists, with only the destinations it serves from there.
 - One-way and return trips, up to 60 days ahead.
-- Filters for bus type and departure time. Sorting by departure, fare, duration or seats left.
+- Filters for text, comfort, bus type, depot, departure, arrival, fare, seats left and online sale.
+- Sorting by departure, arrival, journey time, fare or seats left, in either direction. Earliest departure is the default.
+- Grouping by bus type, depot, departure or arrival time. Results load 20 at a time.
+- Timetable pages for popular routes, such as `/buses/shimla-to-delhi`.
 - Previous and next day buttons.
 
 **Weather**
@@ -72,7 +82,19 @@ The working name in the interface is **Pahadi Bus**.
 - **Bus status:** see HRTC's status for a service number or ticket.
 - **Cancel a ticket:** enter the details here, then confirm on HRTC.
 
+**Alerts**
+- A bell in the header with updates from the admin and reports from travellers, each type with its own emoji.
+- Anyone can report a delay, breakdown, accident, road block, lost or found item, bad behaviour or something else.
+- Alerts for a route or bus also appear above matching search results.
+
+**Feedback**
+- A form at `/feedback` for bugs and ideas: name, optional email and up to 500 words.
+
+**Admin**
+- Visitors, searches, booking steps, live activity, alert review, cache tools and system status at `/admin`.
+
 **Interface**
+- A 24-hour and 12-hour switch that changes every time on the site.
 - Light and dark themes that follow the device until changed.
 - Glass and neumorphic surfaces, with a border pattern based on Kullu shawls.
 - An animated hill bus on the home page, with a pause button.
@@ -87,10 +109,11 @@ The working name in the interface is **Pahadi Bus**.
 | HTML parsing | Cheerio (`cheerio/slim`) |
 | Validation | Zod 4 |
 | Cache | In memory, with optional Redis through ioredis |
+| Admin, analytics and alerts | Redis (required for these) |
 | Tests | Vitest 5 |
 | Hosting | Vercel or Docker |
 
-There is no database.
+There is no SQL database. Redis holds everything that is stored.
 
 ## Quick start
 
@@ -114,11 +137,16 @@ Open http://localhost:3000. If that port is busy, run `npm run dev -- -p 3100`.
 
 ## Configuration
 
-Every setting is optional.
+Every setting is optional for searching and booking. The admin panel, analytics and alerts need `REDIS_URL`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `REDIS_URL` | empty | Shares the cache and rate limits between instances. Use `rediss://` for TLS. |
+| `REDIS_URL` | empty | Stores analytics, alerts and admin sessions, and shares the cache and rate limits. Use `rediss://` for TLS. |
+| `ADMIN_EMAIL` | empty | Email for `/admin`. Sign-in stays off until this and the password are set. |
+| `ADMIN_PASSWORD` | empty | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
+| `SITE_URL` | Vercel production domain | Public address for canonical links, the sitemap and share images. Read at build time. |
+| `GOOGLE_SITE_VERIFICATION` | empty | Code from Google Search Console |
+| `BING_SITE_VERIFICATION` | empty | Code from Bing Webmaster Tools |
 | `PORT` | `3000` | Host port for Docker Compose |
 
 For local development, copy `.env.example` to `.env.local`. Docker Compose reads `.env`. Git ignores both. Never commit a real Redis URL, because it contains the password.
@@ -164,6 +192,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Starting stops | 12 hours | 7 days |
 | Destinations | 6 hours | 7 days |
 | Bus lists, fares, seats left | 30 seconds | 1 minute |
+| Route page timetables | 6 hours | 18 hours |
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |
 | Seat maps | Never cached | |
@@ -175,7 +204,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 - **Errors are never cached.**
 - **If Redis fails**, the app uses memory and tries Redis again after about 15 seconds.
 
-TTLs are at the top of [`src/lib/hrtc/client.ts`](src/lib/hrtc/client.ts) and [`src/lib/weather/client.ts`](src/lib/weather/client.ts). `GET /api/health` shows which cache is in use.
+TTLs are at the top of [`src/lib/hrtc/client.ts`](src/lib/hrtc/client.ts) and [`src/lib/weather/client.ts`](src/lib/weather/client.ts). `GET /api/health` shows which cache is in use. The admin panel can view and clear cached keys. Other instances and the CDN follow within about 5 minutes.
 
 ## Weather
 
@@ -184,6 +213,45 @@ Forecasts come from [Open-Meteo](https://open-meteo.com/), which needs no API ke
 - Forecasts reach 16 days ahead. For later dates, the page says when the forecast opens.
 - HRTC does not publish stop coordinates. `src/lib/weather/stops.json` holds the ones that could be placed with confidence, using GeoNames data. Main towns are covered, but most small stops are not and show no weather.
 - To rebuild that file, start the app and run `node scripts/locate-stops.mjs http://localhost:3000`. Review the changes before committing.
+
+## Alerts and reports
+
+- Most reports go live at once, marked "Not verified". **Bad behaviour** and **Other** wait for the admin.
+- Three separate visitors marking a report as wrong sends it back for review, unless the admin has checked it.
+- Phone numbers, emails and links are refused in public text. Contact details for lost and found, and replies to them, are shown only to the admin.
+- Reports expire by themselves, and are deleted within 90 days.
+- The admin can let reports go live, review every report, or turn reporting off.
+- Reports are not sent to HRTC.
+
+## Admin panel
+
+Set `REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, restart the app and open `/admin`.
+
+| Page | What it does |
+|---|---|
+| Overview | Visitors, searches, booking steps, top routes, routes with no buses, devices, places and sources for 1, 7, 30 or 90 days. CSV export |
+| Visitors | Each anonymous visitor with a timeline. Delete one, or export the list |
+| Activity | The last 1,000 actions, refreshed live |
+| Alerts | Post alerts by level, route and duration. Review, check, take down or delete reports |
+| Feedback | Read messages, mark them as done or delete them |
+| Cache | Search and view cached keys. Clear one key, one kind or everything |
+| System | Redis and HRTC status, requests, errors, admin log, sign out everywhere, reset analytics |
+
+- Sign-in locks for 15 minutes after 5 attempts from one IP. Sessions last 12 hours.
+- Visitor profiles are kept for 90 days and daily totals for 190 days.
+- Clearing the cache never removes analytics or alerts.
+- HRTC does not say who paid, so the last booking step is the click on **Pay on HRTC**.
+- **Redis eviction:** a Redis with an `allkeys-*` policy can drop analytics when it is full. Use `volatile-ttl` or `noeviction`, with persistence on. `compose.yml` does this.
+
+## Search engines and AI assistants
+
+- `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` and `/llms.txt`.
+- Every public page has its own title, description, canonical link and share image.
+- Structured data: site, app, questions, breadcrumbs and bus trips. It repeats only what the page shows.
+- Route pages list the next day's real timings and fares, with the time they were read from HRTC. Routes are in [`src/lib/routes.ts`](src/lib/routes.ts).
+- Search results and `/admin` are not indexed.
+
+After deploying, add the site to Google Search Console and Bing Webmaster Tools, set the verification codes and submit the sitemap.
 
 ## API
 
@@ -198,6 +266,12 @@ These routes serve the interface. They are not a public API and may change.
 | `GET /api/weather` | `place` (stop ID), `date` | Forecast, `too-early` or `unknown-place` |
 | `POST /api/tickets` | `{ ticket, mobile }` | Ticket, HRTC's message, or `unreadable` |
 | `POST /api/bus-status` | `{ by: "service", service, date }` or `{ by: "ticket", ticket }` | HRTC's bus status |
+| `GET /api/alerts` | none | Live alerts and reports |
+| `POST /api/alerts` | A report | Whether it is live or waiting for review |
+| `POST /api/alerts/{id}` | A confirmation or flag | Updated report |
+| `PUT /api/alerts/{id}` | Private reply to a lost and found report | Nothing |
+| `POST /api/feedback` | `{ kind, name, email, text }` | `ok` |
+| `POST /api/track` | One anonymous event | Nothing |
 | `GET /api/health` | none | `ok` and the cache in use |
 
 Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
@@ -206,7 +280,7 @@ Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
 |---|---|---|
 | 400 | `invalid` | Input failed validation |
 | 422 | `unsupported` | HRTC sells this fare type only on its own site |
-| 429 | `rate_limited` | More than 60 searches, 60 forecasts or 10 lookups a minute from one IP |
+| 429 | `rate_limited` | Too many requests from one IP. Limits for each kind are in `src/lib/api.ts` |
 | 502 | `unavailable`, `changed` | HRTC is down, or its page was not recognised |
 | 504 | `timeout` | HRTC took longer than 12 seconds |
 
@@ -216,8 +290,12 @@ Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
 src/
   app/                  Pages, layout, global styles
     api/                Route handlers
-    search/ ticket/ cancel/
+    admin/              Sign-in, panel pages, actions, CSV export
+    buses/              Route timetable pages
+    search/ ticket/ cancel/ alerts/ feedback/ privacy/
+    sitemap.ts robots.ts manifest.ts llms.txt/ opengraph-image.tsx
   components/           Interface components
+    admin/              Panel charts, forms and navigation
   lib/
     hrtc/               Everything that knows about HRTC
       client.ts         Server requests and cache TTLs
@@ -228,6 +306,11 @@ src/
       post-form.ts      Browser form post to HRTC
       urls.ts types.ts
     weather/            Forecast client, descriptions, stop locations
+    admin/              Sign-in, cache tools, audit log, health
+    analytics/          Event schema, recording and reading
+    alerts/             Report rules and storage
+    feedback/           Feedback rules and storage
+    routes.ts seo.ts    Route pages, metadata and structured data
     api.ts              Input schemas and error responses
     cache.ts redis.ts rate-limit.ts
     dates.ts filters.ts trip.ts use-api.ts
@@ -253,8 +336,8 @@ Tests use saved HRTC pages in `tests/fixtures`, so they need no network. They co
 ### Vercel
 
 1. Import the repository in Vercel.
-2. Add `REDIS_URL` under Environment Variables if you want a shared cache. This is worth doing on Vercel, where each instance has its own memory.
-3. Deploy. [`vercel.json`](vercel.json) runs functions in Mumbai (`bom1`).
+2. Add `REDIS_URL` under Environment Variables for the admin panel, analytics, alerts and a shared cache, plus `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+3. Deploy. After that, every push to `main` deploys by itself. [`vercel.json`](vercel.json) runs functions in Mumbai (`bom1`).
 
 ### Docker
 
@@ -278,11 +361,13 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 
 ## Security and privacy
 
-- No accounts, no analytics and no database.
+- Visitors have no accounts. Analytics use a random ID stored in the browser and are never linked to a name, ticket or mobile number. `/privacy` explains this to visitors.
+- Events follow a strict schema with no free text, and Global Privacy Control is respected.
+- The admin session cookie is HTTP-only and limited to `/admin`. Redis stores only a hash of it.
 - Booking details go from the browser straight to HRTC.
 - Ticket lookups pass through this server to HRTC. They are not cached, stored or written to the app's logs.
 - Ticket and mobile numbers are sent in request bodies, never in URLs.
-- With Redis, rate limits store a shortened hash of the IP address for up to two minutes.
+- With Redis, rate limits store a shortened hash of the IP address for up to twice the length of the limit.
 - A Content Security Policy restricts scripts, and forms may be sent only to this site and HRTC.
 
 ## Accessibility and responsive design

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
+import { track } from "@/lib/analytics/track";
 import { postForm } from "@/lib/hrtc/post-form";
 import { cancelForm } from "@/lib/hrtc/ticket-forms";
 import { checkTicket, focusFirstError, TicketFields } from "./ticket-fields";
@@ -18,6 +19,7 @@ export function CancelForm() {
       if (focusFirstError(e.currentTarget, found)) return;
       postForm(cancelForm(input.ticket, input.mobile));
       setSent(true);
+      track("cancel");
     }}>
       <TicketFields value={input} errors={errors} onChange={(v) => { setInput(v); setSent(false); }} />
       <button type="submit" className="btn btn-primary h-12 sm:justify-self-start">Continue on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>

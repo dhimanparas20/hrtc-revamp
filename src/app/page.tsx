@@ -1,7 +1,21 @@
+import Link from "next/link";
 import { connection } from "next/server";
+import { UrgentNotices } from "@/components/alert-notices";
 import { HillRoad } from "@/components/hill-road";
 import { SearchForm } from "@/components/search-form";
+import { RouteLinks } from "@/components/route-links";
+import { FaqList, JsonLd } from "@/components/seo";
 import { todayInIndia } from "@/lib/dates";
+import { ROUTES } from "@/lib/routes";
+import { absolute, faqLd, FAQS, pageMeta, SITE_NAME } from "@/lib/seo";
+
+export const metadata = pageMeta("HRTC bus booking, timings and seat maps | Pahadi Bus", "Search HRTC buses across Himachal, compare timings and fares, see live seat maps and arrival weather, then pay on HRTC. Independent site, not HRTC.", "/", true);
+
+const GRAPH = [
+  { "@type": "WebSite", name: SITE_NAME, url: absolute("/"), inLanguage: "en-IN", description: "Independent search for HRTC buses, fares and seats." },
+  { "@type": "WebApplication", name: SITE_NAME, url: absolute("/"), applicationCategory: "TravelApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", creator: { "@type": "Person", name: "dhimanparas20", url: "https://github.com/dhimanparas20" } },
+  faqLd(FAQS),
+];
 
 const STEPS = [
   ["Pick a bus", "Compare every HRTC departure by time, fare and seats left."],
@@ -13,6 +27,7 @@ export default async function Home() {
   await connection();
   return (
     <>
+      <JsonLd graph={GRAPH} />
       <section className="relative -mt-20">
         <div className="relative isolate pt-32 sm:pt-36">
           <div className="absolute inset-0 -z-10 overflow-hidden bg-[linear-gradient(var(--sky),var(--bg))]" aria-hidden="true">
@@ -39,6 +54,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <UrgentNotices />
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6" aria-labelledby="how">
         <h2 id="how" className="text-2xl font-bold sm:text-3xl">How booking works</h2>
         <ol className="mt-6 grid gap-5 md:grid-cols-3">
@@ -52,6 +68,17 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+      </section>
+      <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6" aria-labelledby="routes">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="routes" className="text-2xl font-bold sm:text-3xl">Popular routes</h2>
+          <Link href="/buses" className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">All bus routes</Link>
+        </div>
+        <RouteLinks routes={ROUTES.slice(0, 8)} />
+      </section>
+      <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6" aria-labelledby="faq">
+        <h2 id="faq" className="text-2xl font-bold sm:text-3xl">Common questions</h2>
+        <FaqList faqs={FAQS} />
       </section>
     </>
   );

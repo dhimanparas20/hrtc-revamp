@@ -1,5 +1,6 @@
 import "server-only";
 import { after } from "next/server";
+import { count } from "./admin/metrics";
 import { getRedis, warnRedis } from "./redis";
 
 export interface CachePolicy {
@@ -9,37 +10,52 @@ export interface CachePolicy {
   staleMs: number;
 }
 
-interface Entry {
+export interface Entry {
   value: unknown;
   freshUntil: number;
   staleUntil: number;
 }
 
-const PREFIX = "hrtc:v1:";
+export const CACHE_PREFIX = "hrtc:v1:";
 const MAX_ENTRIES = 500;
-const memory = new Map<string, Entry>();
+/** With Redis, a local copy is checked this often, so a key cleared in the admin panel goes everywhere. */
+const RECHECK_MS = 30_000;
+const memory = new Map<string, Entry & { checkedAt: number }>();
 const inFlight = new Map<string, Promise<unknown>>();
 
 /** Memory first, then Redis if configured, then HRTC. Failed loads are never stored. */
 export async function cached<T>(key: string, policy: CachePolicy, load: () => Promise<T>): Promise<T> {
-  let entry = memory.get(key);
-  if (!entry || entry.freshUntil <= Date.now()) {
-    // Another instance may already have a newer copy.
+  const local = memory.get(key);
+  let entry: Entry | undefined = local;
+  if (!local || local.freshUntil <= Date.now() || local.checkedAt + RECHECK_MS <= Date.now()) {
     const shared = await readRedis(key);
-    if (shared && shared.freshUntil > (entry?.freshUntil ?? 0)) {
+    if (shared === null) {
+      memory.delete(key);
+      entry = undefined;
+    } else if (shared && shared.freshUntil >= (local?.freshUntil ?? 0)) {
       entry = shared;
       remember(key, shared);
     }
   }
   const now = Date.now();
-  if (entry && entry.freshUntil > now) return entry.value as T;
+  if (entry && entry.freshUntil > now) {
+    count("cache:hit");
+    return entry.value as T;
+  }
   if (entry && entry.staleUntil > now) {
+    count("cache:stale");
     inBackground(async () => {
       if (await claimRefresh(key)) await refresh(key, policy, load);
     });
     return entry.value as T;
   }
+  count("cache:miss");
   return refresh(key, policy, load);
+}
+
+/** Drops matching copies from this instance. */
+export function forget(matches: (key: string) => boolean): void {
+  for (const key of memory.keys()) if (matches(key)) memory.delete(key);
 }
 
 function refresh<T>(key: string, policy: CachePolicy, load: () => Promise<T>): Promise<T> {
@@ -59,7 +75,7 @@ function refresh<T>(key: string, policy: CachePolicy, load: () => Promise<T>): P
 
 function remember(key: string, entry: Entry) {
   memory.delete(key);
-  memory.set(key, entry);
+  memory.set(key, { ...entry, checkedAt: Date.now() });
   if (memory.size > MAX_ENTRIES) memory.delete(memory.keys().next().value!);
 }
 
@@ -72,19 +88,22 @@ function inBackground(work: () => Promise<unknown>) {
   }
 }
 
-async function readRedis(key: string): Promise<Entry | null> {
+/** null means Redis has no such key. undefined means Redis could not be asked. */
+async function readRedis(key: string): Promise<Entry | null | undefined> {
+  const redis = getRedis();
+  if (!redis) return undefined;
   try {
-    const raw = await getRedis()?.get(PREFIX + key);
+    const raw = await redis.get(CACHE_PREFIX + key);
     return raw ? (JSON.parse(raw) as Entry) : null;
   } catch (error) {
     warnRedis(error);
-    return null;
+    return undefined;
   }
 }
 
 async function writeRedis(key: string, entry: Entry): Promise<void> {
   try {
-    await getRedis()?.set(PREFIX + key, JSON.stringify(entry), "PX", Math.max(1, entry.staleUntil - Date.now()));
+    await getRedis()?.set(CACHE_PREFIX + key, JSON.stringify(entry), "PX", Math.max(1, entry.staleUntil - Date.now()));
   } catch (error) {
     warnRedis(error);
   }
@@ -95,7 +114,7 @@ async function claimRefresh(key: string): Promise<boolean> {
   const redis = getRedis();
   if (!redis) return true;
   try {
-    return (await redis.set(`${PREFIX}lock:${key}`, "1", "PX", 15_000, "NX")) === "OK";
+    return (await redis.set(`${CACHE_PREFIX}lock:${key}`, "1", "PX", 15_000, "NX")) === "OK";
   } catch (error) {
     warnRedis(error);
     return true;

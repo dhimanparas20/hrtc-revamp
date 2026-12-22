@@ -41,3 +41,26 @@ export function formatDate(iso: string, style: "short" | "long" = "short"): stri
     ...(style === "long" ? { year: "numeric" } : {}),
   }).format(new Date(`${iso}T00:00:00Z`));
 }
+
+const IST_MS = 5.5 * 3_600_000;
+
+/** A moment as India time, in the format of a datetime-local input. */
+export const indiaLocal = (t: number): string => new Date(t + IST_MS).toISOString().slice(0, 16);
+
+export function parseIndiaLocal(value: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const t = Date.parse(`${value}:00+05:30`);
+  return Number.isNaN(t) ? null : t;
+}
+
+export function formatMoment(t: number): string {
+  return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
+}
+
+/** Rewrites every 24-hour time in a text, including HRTC's "04:50 HRS". Display only: HRTC expects the original. */
+export function toHour12(text: string): string {
+  return text.replace(/(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])(?:\s*(?:hrs|hours)\b\.?)?/gi, (_, h: string, m: string) => {
+    const hour = Number(h);
+    return `${hour % 12 || 12}:${m} ${hour < 12 ? "AM" : "PM"}`;
+  });
+}

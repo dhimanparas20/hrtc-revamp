@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import { connection } from "next/server";
 import { TicketTools } from "@/components/ticket-tools";
 import { todayInIndia } from "@/lib/dates";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Find my ticket", description: "Find an HRTC ticket, check a payment or see whether a bus is running." };
+export const metadata = pageMeta("Find an HRTC ticket or check bus status", "Find an HRTC ticket with your ticket and mobile numbers, print it, check a payment or see whether a bus is running.", "/ticket");
 
 export default async function TicketPage() {
   await connection();

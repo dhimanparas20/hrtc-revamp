@@ -1,0 +1,113 @@
+import "server-only";
+import { ADMIN_PREFIX, key, run, TOTALS_TTL_S, unlink, VISITOR_TTL_S } from "../admin/keys";
+import { todayInIndia } from "../dates";
+import { getOrigins } from "../hrtc/client";
+import { getRedis, warnRedis } from "../redis";
+import type { ClientContext } from "../request";
+import { FUNNEL, PATHS, type Activity, type TrackedEvent } from "./events";
+
+const MAX_FEED = 1_000;
+const MAX_TIMELINE = 100;
+const MAX_VISITORS = 20_000;
+const MAX_TOP = 1_000;
+
+export const DIMENSIONS = ["route", "empty", "path", "bus", "lead", "device", "browser", "os", "country", "city", "ref", "utm"] as const;
+export type Dimension = (typeof DIMENSIONS)[number];
+
+export function leadLabel(travel: string, today: string): string | null {
+  const days = Math.round((Date.parse(travel) - Date.parse(today)) / 86_400_000);
+  if (!(days >= 0)) return null;
+  return days === 0 ? "Same day" : days === 1 ? "Next day" : days <= 7 ? "2 to 7 days" : days <= 30 ? "8 to 30 days" : "Over 30 days";
+}
+
+const hourInIndia = (now: Date) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hourCycle: "h23" }).format(now));
+
+/** Names come from HRTC's own list, never from the browser. */
+async function routeName(from?: string, to?: string): Promise<string | undefined> {
+  if (!from || !to) return undefined;
+  const places = await getOrigins().catch(() => []);
+  const name = (id: string) => places.find((p) => p.id === id)?.name ?? `Stop ${id}`;
+  return `${name(from)} → ${name(to)}`;
+}
+
+export async function record(event: TrackedEvent, from: ClientContext, now = new Date()): Promise<void> {
+  const redis = getRedis();
+  if (!redis) return;
+  const today = todayInIndia(now);
+  const { v, s, e, outcome } = event;
+  const t = now.getTime();
+  const path = event.path === undefined ? undefined : PATHS.includes(event.path) ? event.path : "Other";
+  const route = await routeName(event.from, event.to);
+  const activity: Activity = { t, v, e, path, route, date: event.date, n: event.n, bus: event.bus, dep: event.dep, outcome };
+  const line = JSON.stringify(activity);
+  const visitor = key("visitor", v);
+  const timeline = key("timeline", v);
+  const day = key("day", today);
+
+  try {
+    const [isNew, newVisit] = await run(redis.pipeline().hsetnx(visitor, "first", t).set(key("visit", s), 1, "EX", 86_400, "NX"));
+
+    const p = redis.pipeline();
+    const total = (field: string) => p.hincrby(day, field, 1);
+    const unique = (name: string, member: string) => p.pfadd(key(name, today), member).expire(key(name, today), TOTALS_TTL_S);
+    const top = (dimension: Dimension, label: string | null | undefined) => {
+      if (!label) return;
+      const k = key("top", dimension, today);
+      p.zincrby(k, 1, label).zremrangebyrank(k, 0, -MAX_TOP - 1).expire(k, TOTALS_TTL_S);
+    };
+
+    total(`event:${e}`);
+    if (outcome) total(`outcome:${e}:${outcome}`);
+    if (e === "view") total(`hour:${hourInIndia(now)}`);
+    unique("visitors", v);
+    if (FUNNEL.some(([step]) => step === e)) unique(`step:${e}`, s);
+    if (e === "view") top("path", path);
+    if (e === "search") {
+      top("route", route);
+      if (outcome === "empty") top("empty", route);
+      if (event.date) top("lead", leadLabel(event.date, today));
+    }
+    if (e === "seats") top("bus", event.bus);
+    if (isNew) total("new");
+    if (newVisit) {
+      total("visits");
+      p.hincrby(visitor, "visits", 1);
+      top("device", from.device);
+      top("browser", from.browser);
+      top("os", from.os);
+      top("country", from.country);
+      top("city", from.city && [from.city, from.country].filter(Boolean).join(", "));
+      top("ref", event.ref ?? "Direct");
+      top("utm", event.utm);
+    }
+    p.hset(visitor, { last: t, ...from, ...(isNew ? { ref: event.ref ?? "Direct", utm: event.utm ?? "" } : {}) })
+      .hincrby(visitor, e, 1).expire(visitor, VISITOR_TTL_S)
+      .lpush(timeline, line).ltrim(timeline, 0, MAX_TIMELINE - 1).expire(timeline, VISITOR_TTL_S)
+      .lpush(key("feed"), line).ltrim(key("feed"), 0, MAX_FEED - 1)
+      .zremrangebyscore(key("seen"), 0, t - VISITOR_TTL_S * 1000)
+      .zadd(key("seen"), t, v)
+      .expire(day, TOTALS_TTL_S)
+      .zcard(key("seen"));
+    const extra = Number((await run(p)).at(-1)) - MAX_VISITORS;
+    if (extra > 0) {
+      const dropped = (await redis.zpopmin(key("seen"), extra)).filter((_, i) => i % 2 === 0);
+      await unlink(redis, dropped.flatMap((old) => [key("visitor", old), key("timeline", old)]));
+    }
+  } catch (error) {
+    warnRedis(error);
+  }
+}
+
+/** Removes one visitor's profile and activity. Daily totals cannot be traced to them. */
+export async function deleteVisitor(v: string): Promise<void> {
+  const redis = getRedis();
+  if (!redis) throw new Error("Redis is not available");
+  const feed = await redis.lrange(key("feed"), 0, -1);
+  const p = redis.pipeline().unlink(key("visitor", v), key("timeline", v)).zrem(key("seen"), v);
+  for (const line of feed) if ((JSON.parse(line) as Activity).v === v) p.lrem(key("feed"), 0, line);
+  await run(p);
+}
+
+/** Everything analytics wrote. Admin sessions, login limits and the audit log stay. */
+export const ANALYTICS_KEYS = ["day", "visitors", "step", "top", "visitor", "timeline", "visit"].map((k) => `${ADMIN_PREFIX}${k}:*`);
+export const ANALYTICS_LISTS = ["feed", "seen", "errors"].map((k) => key(k));

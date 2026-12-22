@@ -9,7 +9,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# Canonical links are written at build time.
+ARG SITE_URL=""
+RUN SITE_URL="$SITE_URL" npm run build
 
 FROM node:24-alpine AS run
 WORKDIR /app
