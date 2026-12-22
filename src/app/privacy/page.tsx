@@ -23,6 +23,7 @@ const SECTIONS = [
   ]],
   ["Feedback you send", ["Your name, message and optional email are seen only by the site's admin and are deleted within 90 days."]],
   ["Notifications", ["If you turn them on, we keep the delivery address your browser gives us and your language, and nothing else about you with it. Turning them off deletes it."]],
+  ["Route maps", ["If you open a route map, your browser loads the map pictures from OpenStreetMap or EOX, so they receive your IP address. We send them nothing else about you."]],
   ["What stays in your browser", ["Your last three searches, theme, clock and language choice, and the bus and seat numbers you last sent to HRTC. The home page uses the searches as shortcuts, and you can clear them there."]],
   ["Your choices", [
     "If your browser sends the Global Privacy Control signal, we do not record your activity.",

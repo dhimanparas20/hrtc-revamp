@@ -6,7 +6,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Map and satellite pictures for the route map.
+  "img-src 'self' data: https://tile.openstreetmap.org https://tiles.maps.eox.at",
   "font-src 'self'",
   "connect-src 'self'",
   // The booking form is posted straight from the browser to HRTC.

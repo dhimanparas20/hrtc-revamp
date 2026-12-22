@@ -12,6 +12,7 @@ export const GROUPS = {
   timetable: "Route page timetables",
   "bus-status": "Bus status",
   weather: "Weather",
+  road: "Route map lines",
   popular: "Popular routes",
 } as const;
 export type Group = keyof typeof GROUPS;

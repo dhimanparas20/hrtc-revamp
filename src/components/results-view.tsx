@@ -16,6 +16,7 @@ import type { WeatherReport } from "@/lib/weather/types";
 import { RouteNotices } from "./alert-notices";
 import { BusCard } from "./bus-card";
 import { ResultFilters } from "./result-filters";
+import { RouteSheet } from "./route-sheet";
 import { SearchForm } from "./search-form";
 import { SeatSheet } from "./seat-sheet";
 import { WeatherPanel } from "./weather";
@@ -105,6 +106,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
   const [order, setOrder] = useState<Order>(DEFAULT_ORDER);
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<BusService | null>(null);
+  const [mapFor, setMapFor] = useState<BusService | null>(null);
   const { t, time } = useLang();
   const counted = useRef(false);
   useEffect(() => {
@@ -158,7 +160,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
             <div key={g.label} className="mb-7 last:mb-0">
               {g.label && <h2 className="mb-3 text-lg font-bold">{time(g.label)} <span className="font-sans text-sm font-semibold text-muted">{t(`${g.total} ${g.total === 1 ? "bus" : "buses"}`)}</span></h2>}
               <ul className="grid gap-5">
-                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} /></li>)}
+                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} onMap={() => setMapFor(s)} /></li>)}
               </ul>
             </div>
           ))}
@@ -174,6 +176,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
           <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="btn btn-primary">{t("Clear filters")}</button>
         </Message>
       )}
+      {mapFor && <RouteSheet service={mapFor} from={from} to={to} onClose={() => setMapFor(null)} />}
       {selected?.booking && (
         <SeatSheet key={selected.serviceId} service={selected} from={from} to={to} date={date} onClose={() => setSelected(null)} />
       )}

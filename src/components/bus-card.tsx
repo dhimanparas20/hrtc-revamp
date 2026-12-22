@@ -1,3 +1,4 @@
+import { MapPinned } from "lucide-react";
 import type { BusService } from "@/lib/hrtc/types";
 import { formatDuration, rupees } from "@/lib/filters";
 import type { HourWeather } from "@/lib/weather/types";
@@ -10,9 +11,10 @@ interface Props {
   arrival: HourWeather | null;
   arrivalPlace: string;
   onSelect: () => void;
+  onMap: () => void;
 }
 
-export function BusCard({ service: s, arrival, arrivalPlace, onSelect }: Props) {
+export function BusCard({ service: s, arrival, arrivalPlace, onSelect, onMap }: Props) {
   const { t, time } = useLang();
   const soldOut = s.seats <= 0;
   return (
@@ -35,6 +37,11 @@ export function BusCard({ service: s, arrival, arrivalPlace, onSelect }: Props) 
         <p className="mt-0.5 text-sm font-semibold text-muted">{t(`${s.origin} to ${s.destination}`)}</p>
         {s.via && <p className="mt-0.5 text-sm wrap-anywhere text-muted">{t(`Via ${s.via}`)}</p>}
         <p className="mt-0.5 text-sm text-muted">{t(`Service ${s.number}`)}{s.depot && `, ${t(`${s.depot} depot`)}`}</p>
+        {s.mapped && (
+          <button type="button" onClick={onMap} aria-label={t(`View route of the ${time(s.departure)} ${t(s.busType)}`)} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+            <MapPinned className="size-4" aria-hidden="true" /> {t("View route")} <span className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-bg">{t("BETA")}</span>
+          </button>
+        )}
       </div>
       <div className="flex items-center justify-between gap-5 border-t border-line pt-4 md:border-0 md:pt-0">
         <div className="md:text-right">

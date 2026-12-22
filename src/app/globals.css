@@ -200,3 +200,14 @@
   header, footer { display: none !important; }
   .ticket { break-inside: avoid; }
 }
+
+/* Route map */
+.route-map { font: inherit; background: var(--bg); }
+.route-casing { stroke: #fff; }
+.route-line { stroke: #0b6b4f; }
+.route-stop { stroke: #0b6b4f; fill: #fff; fill-opacity: 1; }
+.route-stop-main { stroke: #fff; fill: #c2410c; }
+.route-map .route-label { padding: 0.15rem 0.5rem; border: 0; border-radius: 0.5rem; background: #fff; color: #10231c; font-weight: 700; font-size: 0.8125rem; }
+.route-map.leaflet-touch .leaflet-control-zoom a, .route-map .leaflet-control-zoom a { width: 2.75rem; height: 2.75rem; line-height: 2.75rem; color: #10231c; }
+.route-map .leaflet-control-attribution { max-width: calc(100vw - 1rem); font-size: 0.6875rem; color: #333; }
+.route-map .leaflet-control-attribution a { color: #0b5c8a; }

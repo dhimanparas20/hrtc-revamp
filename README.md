@@ -20,6 +20,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 - [How it works](#how-it-works)
 - [Caching](#caching)
 - [Weather](#weather)
+- [Route maps](#route-maps)
 - [Alerts and reports](#alerts-and-reports)
 - [Admin panel](#admin-panel)
 - [Search engines and AI assistants](#search-engines-and-ai-assistants)
@@ -41,9 +42,9 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 | **Live seat map** | **Ticket lookup (sample data)** |
 | ![Seat map with one seat selected](docs/screenshots/seats.jpg) | ![Ticket details with sample passenger data](docs/screenshots/ticket.jpg) |
 
-| Booking summary | |
+| Booking summary (sample data) | Route map |
 |---|---|
-| ![Booking summary with sample passenger data](docs/screenshots/summary.jpg) | Journey, passengers and fare to check before HRTC opens. |
+| ![Booking summary with sample passenger data](docs/screenshots/summary.jpg) | ![Route map with the towns a bus passes](docs/screenshots/route-map.jpg) |
 
 | Admin overview (sample data) | Alerts (sample data) |
 |---|---|
@@ -64,6 +65,11 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 - Popular routes on the home page, from what people searched that day, and the visitor's own last three searches. Those stay in their browser.
 - Timetable pages for popular routes, such as `/buses/shimla-to-delhi`.
 - Previous and next day buttons.
+
+**Route maps (beta)**
+- A View route button on each bus opens a map with its start, via towns and end, joined along the roads.
+- Switch between map and satellite. The visitor's own stops are marked.
+- Labelled as approximate. Towns that could not be placed are listed, not guessed.
 
 **Weather**
 - Forecast for both stops on the travel date: high, low, feels like, rain or snow, wind and sun times.
@@ -202,6 +208,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Popular routes | 5 minutes | 1 hour |
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |
+| Route map road lines | 30 days | 60 days |
 | Seat maps | Never cached | |
 | Anything with a ticket or mobile number | Never cached | |
 
@@ -220,6 +227,26 @@ Forecasts come from [Open-Meteo](https://open-meteo.com/), which needs no API ke
 - Forecasts reach 16 days ahead. For later dates, the page says when the forecast opens.
 - HRTC does not publish stop coordinates. `src/lib/weather/stops.json` holds the ones that could be placed with confidence, using GeoNames data. Main towns are covered, but most small stops are not and show no weather.
 - To rebuild that file, start the app and run `node scripts/locate-stops.mjs http://localhost:3000`. Review the changes before committing.
+
+## Route maps
+
+HRTC gives only a short "via" note for each bus, not its road or GPS points. The line is therefore an estimate and can be wrong. The map is a beta feature, says so, and must not be relied on.
+
+1. `src/lib/route-map/plan.ts` reads the note, matches it to the town list in `towns.ts`, and fixes the order when the note is written for the return trip.
+2. `src/lib/route-map/client.ts` asks a road service for a line through those towns, shrinks it and saves it.
+3. The browser loads [Leaflet](https://leafletjs.com/) and the map pictures only when someone opens a map.
+
+If the road service does not answer, dashed straight lines join the towns and the page says so. A bus gets no button when its start or end is unknown, or when most of its note is.
+
+None of these services needs an API key, and each has limits:
+
+| Part | Service | Limits |
+|---|---|---|
+| Map | [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) | Normal viewing with credit shown. No bulk loading, no guarantee |
+| Road line | [FOSSGIS OSRM](https://routing.openstreetmap.de/about.html) | One request a second in total, light use only |
+| Satellite and labels | [EOX](https://cloudless.eox.at) Sentinel-2 cloudless 2024 | CC BY-NC-SA 4.0, non-commercial. About 10 metres a pixel, so single roads are hard to see |
+
+A busy or commercial site needs a paid or self-hosted service for all three. Keep the credits on the map.
 
 ## Alerts and reports
 
@@ -280,6 +307,7 @@ These routes serve the interface. They are not a public API and may change.
 | `GET /api/services` | `from`, `to`, `date` (YYYY-MM-DD) | Buses |
 | `GET /api/seats` | Bus identifiers from a search result | Stops and live seat map |
 | `GET /api/weather` | `place` (stop ID), `date` | Forecast, `too-early` or `unknown-place` |
+| `GET /api/route-map` | `origin`, `destination`, `via`, `from`, `to` (names from a search result) | Stops, road line and unplaced towns |
 | `POST /api/tickets` | `{ ticket, mobile }` | Ticket, HRTC's message, or `unreadable` |
 | `POST /api/bus-status` | `{ by: "service", service, date }` or `{ by: "ticket", ticket }` | HRTC's bus status |
 | `GET /api/alerts` | none | Live alerts and reports |
@@ -324,6 +352,7 @@ src/
       handoff.ts        Booking validation and handoff
       post-form.ts      Browser form post to HRTC
       urls.ts types.ts
+    route-map/          Town list, via note reader, road lines
     weather/            Forecast client, descriptions, stop locations
     admin/              Sign-in, cache tools, audit log, health
     analytics/          Event schema, recording and reading
@@ -400,6 +429,7 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 
 ## Known limits
 
+- Route maps are estimates drawn from HRTC's via notes, by the fastest road for a car. HRTC does not publish the real route.
 - Hindi covers this site only. HRTC's own pages, the admin panel and less common stop names stay in English.
 - HRTC can change its pages at any time, which would need a parser update.
 - Payment, one-time codes, refunds and final cancellation happen only on HRTC.

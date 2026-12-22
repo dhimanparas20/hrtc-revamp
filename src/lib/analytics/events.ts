@@ -5,6 +5,7 @@ import { ROUTES } from "../routes";
 export const EVENTS = {
   view: "Opened a page",
   search: "Searched buses",
+  map: "Opened a route map",
   seats: "Opened seats",
   passengers: "Entered passenger details",
   summary: "Reviewed booking",

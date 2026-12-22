@@ -16,6 +16,8 @@ export interface BusService {
   origin: string;
   destination: string;
   via: string;
+  /** Set by our API when enough towns in the note are known to draw a map. */
+  mapped?: boolean;
   departure: string;
   arrival: string;
   durationMinutes: number | null;
