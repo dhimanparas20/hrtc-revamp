@@ -89,6 +89,28 @@ const towns = new Map<string, string>(Object.values(TOWNS).map((t) => [t.id, t.t
 /** "Shimla" for "SHIMLA ISBT TUTIKANDI". Other stops only change case. */
 export const townName = (p: Place) => towns.get(p.id) ?? p.name.toLowerCase().replace(/(^|[^\p{L}])\p{L}/gu, (c) => c.toUpperCase());
 
+/** The same for every stop of a town, so "Chandigarh" and "Chandigarh 43" are listed once. */
+export const townKey = (p: Place) => townName(p).replace(/( (Isbt|\d+))+$/i, "");
+export const pairKey = (from: Place, to: Place) => `${townKey(from)}|${townKey(to)}`;
+
+/**
+ * One entry for each pair of towns, most searched first. Scores of a town's stops are added together,
+ * and the most searched stop pair stands for them.
+ */
+export function rankRoutes(list: { from: Place; to: Place; score: number }[]): { from: Place; to: Place }[] {
+  const towns = new Map<string, { from: Place; to: Place; total: number; best: number }>();
+  for (const { from, to, score } of list) {
+    if (townKey(from) === townKey(to)) continue;
+    const seen = towns.get(pairKey(from, to));
+    if (!seen) towns.set(pairKey(from, to), { from, to, total: score, best: score });
+    else {
+      seen.total += score;
+      if (score > seen.best) Object.assign(seen, { from, to, best: score });
+    }
+  }
+  return [...towns.values()].sort((a, b) => b.total - a.total).map(({ from, to }) => ({ from, to }));
+}
+
 export const findRoute = (slug: string) => ROUTES.find((r) => r.slug === slug);
 export const routeTitle = (r: Route) => `${r.fromTown} to ${r.toTown}`;
 

@@ -6,7 +6,7 @@ import { History, TrendingUp, X } from "lucide-react";
 import { formatDate, isBookableDate } from "@/lib/dates";
 import type { Place } from "@/lib/hrtc/types";
 import { clearRecent, parseRecent, readRaw } from "@/lib/recent";
-import { townName } from "@/lib/routes";
+import { townKey } from "@/lib/routes";
 import { searchHref, type Trip } from "@/lib/trip";
 import { useLang } from "./language";
 
@@ -39,7 +39,7 @@ export function QuickSearches({ today, popular, onPick }: { today: string; popul
           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted"><History className="size-4" aria-hidden="true" /> {t("Recent")}</span>
           {recent.map((r) => (
             <button key={`${r.from.id}-${r.to.id}`} type="button" onClick={() => open(r)} className={chip}>
-              {t(`${townName(r.from)} to ${townName(r.to)}`)}{isBookableDate(r.date, today) && <span className="font-medium text-muted"> {t(formatDate(r.date))}</span>}
+              {t(`${townKey(r.from)} to ${townKey(r.to)}`)}{isBookableDate(r.date, today) && <span className="font-medium text-muted"> {t(formatDate(r.date))}</span>}
             </button>
           ))}
           <button type="button" aria-label={t("Clear recent searches")} title={t("Clear recent searches")} onClick={() => { clearRecent(); setCleared(true); }} className="grid size-11 place-items-center rounded-full text-muted hover:text-ink"><X className="size-4" aria-hidden="true" /></button>
