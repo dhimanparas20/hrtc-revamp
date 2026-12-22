@@ -2,7 +2,7 @@
 
 A faster, responsive way to search Himachal Road Transport Corporation (HRTC) buses, compare fares, pick a seat and look up a ticket. HRTC still takes the payment and issues the ticket on its own website.
 
-The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc.vercel.app/
+The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc.me/
 
 > **Independent project.** This is not an HRTC website and is not affiliated with, endorsed by or operated by HRTC or AbhiBus. Bus data belongs to its owners.
 >
@@ -156,7 +156,7 @@ Every setting is optional for searching and booking. The admin panel, analytics 
 | `ADMIN_EMAIL` | empty | Email for `/admin`. Sign-in stays off until this and the password are set. |
 | `ADMIN_PASSWORD` | empty | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | made automatically | Keys for browser notifications. Kept in Redis when not set. If they change, each browser signs up again on its next visit to Alerts |
-| `SITE_URL` | Vercel production domain | Public address for canonical links, the sitemap and share images. Read at build time. |
+| `SITE_URL` | `https://www.hrtc.me` | Public address for canonical links, the sitemap and share images. Read at build time. |
 | `GOOGLE_SITE_VERIFICATION` | empty | Code from Google Search Console |
 | `BING_SITE_VERIFICATION` | empty | Code from Bing Webmaster Tools |
 | `PORT` | `3000` | Host port for Docker Compose |

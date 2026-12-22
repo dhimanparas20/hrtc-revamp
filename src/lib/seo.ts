@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 
 export const SITE_NAME = "Pahadi Bus";
 
-/** SITE_URL wins, then the Vercel production domain. Canonical links and the sitemap use it. */
-export const SITE_URL = (
-  process.env.SITE_URL?.trim()
-  || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
-  || "https://bookhrtc.vercel.app"
-).replace(/\/+$/, "");
+/**
+ * Canonical links, the sitemap, structured data and share tags use this address. It is the www
+ * host because the bare domain redirects there. SITE_URL overrides it.
+ */
+export const SITE_URL = (process.env.SITE_URL?.trim() || "https://www.hrtc.me").replace(/\/+$/, "");
 
 export const absolute = (path: string) => `${SITE_URL}${path === "/" ? "" : path}`;
 

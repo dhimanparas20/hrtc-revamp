@@ -14,6 +14,7 @@ describe("route pages", () => {
   });
   it("are in the sitemap, and private pages are not", () => {
     const urls = sitemap().map((u) => u.url);
+    expect(SITE_URL).toBe("https://www.hrtc.me");
     expect(urls).toContain(`${SITE_URL}/buses/shimla-to-delhi`);
     expect(urls.some((u) => /admin|search|api/.test(u.slice(SITE_URL.length)))).toBe(false);
   });
