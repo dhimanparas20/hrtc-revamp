@@ -6,8 +6,9 @@ import { ArrowLeft, CheckCircle2, ExternalLink, LoaderCircle, X } from "lucide-r
 import { busLabel, track } from "@/lib/analytics/track";
 import { formatDate } from "@/lib/dates";
 import { rupees } from "@/lib/filters";
+import { readHold, saveHold, seatsFree } from "@/lib/hold";
 import {
-  ALTERNATE_STOP_MAX, buildHandoff, concessionDiscount, cleanAlternateStop, startHandoff, submitHandoff, validateBooking,
+  ALTERNATE_STOP_MAX, buildHandoff, concessionDiscount, cleanAlternateStop, focusHandoff, startHandoff, validateBooking,
   type BookingErrors, type Contact, type Gender, type Handoff, type Passenger,
 } from "@/lib/hrtc/handoff";
 import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } from "@/lib/hrtc/types";
@@ -15,6 +16,7 @@ import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { useApi } from "@/lib/use-api";
 import { BookingSummary } from "./booking-summary";
 import { Field } from "./field";
+import { HoldPanel } from "./hold-panel";
 import { SeatMap } from "./seat-map";
 import { useLang } from "./language";
 
@@ -45,6 +47,9 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const [limit, setLimit] = useState("");
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [status, setStatus] = useState<Status>("opening");
+  const bus = `${service.serviceId}|${date}`;
+  const [hold, setHold] = useState(() => readHold(bus));
+  const [tabClosed, setTabClosed] = useState(false);
 
   const query: SeatQuery = {
     from: from.id, to: to.id, date, serviceId: service.serviceId,
@@ -104,8 +109,10 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 
   function open(booking: Handoff) {
     setStatus("opening");
+    setTabClosed(false);
     void startHandoff(booking).then((result) => {
       setStatus(result);
+      if (result === "sent") setHold(saveHold(bus, passengers.map((p) => p.seat)));
       track("handoff", { ...journey, outcome: result });
     });
   }
@@ -130,6 +137,14 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
     open(booking);
     go("handoff");
     track("pay", { ...journey, n: passengers.length });
+  }
+
+  /** Back to a fresh seat map. The seat just sent shows there as booked. */
+  function chooseAgain() {
+    setPassengers([]);
+    setLimit("");
+    reload();
+    go("seats");
   }
 
   /** Clears a field's message as soon as it is edited. */
@@ -177,6 +192,12 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
           {step === "seats" && data?.layout.supported && (
             <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div className="grid gap-4 md:order-2">
+                {hold && !seatsFree(data.layout, hold.seats) && (
+                  <div className="pressed rounded-xl p-4 text-sm">
+                    <p className="font-semibold">{t(`Seat ${hold.seats.join(", ")} may still be held from your last try. Unpaid seats are usually freed after 15 to 20 minutes.`)}</p>
+                    <button type="button" onClick={reload} className="btn raised-sm mt-3">{t("Refresh seats")}</button>
+                  </div>
+                )}
                 <StopSelect label="Board at" stops={data.boarding} value={data.boardId} onChange={(boardId) => changeStop({ boardId })} />
                 <Field label="Alternate boarding point (optional)" name="alternate-stop" value={alternateStop} onChange={(v) => setAlternateStop(cleanAlternateStop(v))}
                   maxLength={ALTERNATE_STOP_MAX} autoComplete="off" hint="Confirm it with the enquiry desk at the starting bus station. HRTC does not guarantee it." />
@@ -256,14 +277,16 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {status !== "opening" && status !== "sent" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">{t("Open HRTC")}</button>}
-                {status === "sent" && <button type="button" onClick={() => submitHandoff(handoff)} className="btn raised-sm">{t("Send details again")}</button>}
-                {status === "sent" && <Link href="/ticket" className="btn btn-primary">{t("Find my ticket")}</Link>}
+                {status === "sent" && <button type="button" onClick={() => setTabClosed(!focusHandoff())} className="btn btn-primary">{t("Go to the HRTC tab")}</button>}
+                {status === "sent" && <Link href="/ticket" className="btn raised-sm">{t("Find my ticket")}</Link>}
               </div>
+              {status === "sent" && tabClosed && <p role="alert" className="mt-4 text-sm font-bold text-accent">{t("The HRTC tab was closed. If you did not pay, use the steps below.")}</p>}
+              {status === "sent" && hold && <HoldPanel key={hold.at} hold={hold} seatsUrl={`/api/seats?${params}`} onResend={() => open(handoff)} onOtherSeat={chooseAgain} />}
               {status === "sent" && (
-                <ul className="raised mt-8 grid gap-3 rounded-2xl p-5 text-left text-sm">
-                  <li><b>{t("Session timed out?")}</b> {t("Use Send details again.")}</li>
-                  <li><b>{t("Seat already booked?")}</b> {t("Someone took it first. Close this and choose another.")}</li>
-                  <li><b>{t("Paid already?")}</b> {t("Do not send the details again. Find your ticket with its number and your mobile.")}</li>
+                <ul className="raised mt-5 grid gap-3 rounded-2xl p-5 text-left text-sm">
+                  <li><b>{t("Session timed out?")}</b> {t("Check if your seat is free above, then send your details again.")}</li>
+                  <li><b>{t("Seat already booked?")}</b> {t("It is held from an earlier try, or someone took it first. Wait, or choose another seat.")}</li>
+                  <li><b>{t("Paid already?")}</b> {t("Do not book again. Find your ticket with its number and your mobile.")}</li>
                 </ul>
               )}
             </div>

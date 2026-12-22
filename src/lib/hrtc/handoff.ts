@@ -117,8 +117,16 @@ export function buildHandoff({ query: q, fromName, toName, seats, passengers, co
 }
 
 const TARGET = "hrtc-booking";
+let hrtcTab: Window | null = null;
 
-export function submitHandoff(handoff: Handoff): void {
+/** Brings the HRTC tab forward. False when it was closed. */
+export function focusHandoff(): boolean {
+  if (!hrtcTab || hrtcTab.closed) return false;
+  hrtcTab.focus();
+  return true;
+}
+
+function submitHandoff(handoff: Handoff): void {
   postForm(handoff, TARGET);
 }
 
@@ -129,6 +137,7 @@ export function submitHandoff(handoff: Handoff): void {
 export function startHandoff(handoff: Handoff): Promise<"sent" | "blocked" | "closed" | "timeout"> {
   const tab = window.open("", TARGET);
   if (!tab) return Promise.resolve("blocked");
+  hrtcTab = tab;
   try {
     tab.document.title = "Opening HRTC";
     tab.document.body.textContent = "Opening HRTC. Your booking details will load in a moment.";

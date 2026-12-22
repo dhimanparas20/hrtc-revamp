@@ -414,8 +414,8 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 | Problem | Try this |
 |---|---|
 | The HRTC tab does not open | Allow pop-ups for the site, then choose **Open HRTC** |
-| "Session timed out" on HRTC | Choose **Send details again** in the app |
-| "Seat already booked" on HRTC | Someone else took it. Choose another seat |
+| "Session timed out" on HRTC | In the app, choose **Check if it is free**, then **Send details again** |
+| "Seat already booked" on HRTC | An earlier try is holding it for about 15 to 20 minutes, or someone else took it. Wait for the timer or choose another seat |
 | "HRTC returned a page this app does not recognise" | HRTC's HTML has changed. Update the parser and its fixture |
 | `/api/health` says `redis-unreachable` | Check the URL, password and firewall. The app keeps working from memory |
 

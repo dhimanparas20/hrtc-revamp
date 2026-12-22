@@ -116,6 +116,8 @@ The order in `startHandoff` matters:
 3. Poll until reading the tab's address throws, which means it is on HRTC's origin.
 4. Post the form to the same tab.
 
+HRTC holds the seat once step 4 reaches it, and refuses the same seat again, even from the same browser. Unpaid seats have come back after 15 to 20 minutes. `HoldPanel` therefore allows another send only after the live seat map shows the seat as free. Do not add a direct resend button.
+
 Do not add `noopener` to that window. The app needs the reference to it. If the target host changes, update `form-action` in `next.config.ts` too.
 
 ## Caching
