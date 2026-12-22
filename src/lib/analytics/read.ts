@@ -5,8 +5,8 @@ import { key, run, scan, unlink } from "../admin/keys";
 import type { ErrorEntry } from "../admin/metrics";
 import { addDays, todayInIndia } from "../dates";
 import { getRedis } from "../redis";
-import { FUNNEL, type Activity } from "./events";
-import { ANALYTICS_KEYS, ANALYTICS_LISTS, DIMENSIONS, type Dimension } from "./record";
+import { EVENTS, FUNNEL, type Activity } from "./events";
+import { ANALYTICS_KEYS, ANALYTICS_LISTS, DIMENSIONS } from "./record";
 
 export const RANGES = [1, 7, 30, 90] as const;
 export type Range = (typeof RANGES)[number];
@@ -31,16 +31,16 @@ export interface Overview {
   online: number;
   funnel: { label: string; count: number }[];
   hours: number[];
-  top: Record<Dimension, Ranked[]>;
+  top: Record<(typeof DIMENSIONS)[number], Ranked[]>;
 }
 
-function sum(rows: Record<string, string>[]): Totals {
+export function sum(rows: Record<string, string>[]): Totals {
   const total: Totals = {};
   for (const row of rows) for (const [field, value] of Object.entries(row)) total[field] = (total[field] ?? 0) + Number(value);
   return total;
 }
 
-function rank(flat: string[], limit: number): Ranked[] {
+export function rank(flat: string[], limit: number): Ranked[] {
   const list: Ranked[] = [];
   for (let i = 0; i < flat.length; i += 2) list.push({ label: flat[i]!, count: Number(flat[i + 1]) });
   return list.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, limit);
@@ -79,28 +79,22 @@ export async function getOverview(range: Range, limit = 8): Promise<Overview> {
     visitors: visitors!, visitorsBefore: visitorsBefore!, online: online!,
     funnel: FUNNEL.map(([, label], i) => ({ label, count: steps[i]! })),
     hours: Array.from({ length: 24 }, (_, h) => now[`hour:${h}`] ?? 0),
-    top: Object.fromEntries(DIMENSIONS.map((d, i) => [d, rank(tops[i]!, limit)])) as Record<Dimension, Ranked[]>,
+    top: Object.fromEntries(DIMENSIONS.map((d, i) => [d, rank(tops[i]!, limit)])) as Overview["top"],
   };
 }
 
-export interface Visitor {
-  id: string;
-  first: number;
-  last: number;
-  device: string;
-  browser: string;
-  os: string;
-  country: string;
-  city: string;
-  ref: string;
-  utm: string;
-  visits: number;
-  counts: Totals;
-}
+const DETAILS = [
+  "device", "model", "browser", "browserVersion", "os", "osVersion", "screen", "lang", "tz", "net",
+  "ip", "country", "region", "city", "coords", "ref", "utm",
+] as const;
+
+/** A detail that was not sent is an empty string. */
+export type Visitor = Record<(typeof DETAILS)[number], string> & { id: string; first: number; last: number; visits: number; counts: Totals };
 
 function toVisitor(id: string, h: Record<string, string>): Visitor {
-  const { first, last, device = "", browser = "", os = "", country = "", city = "", ref = "", utm = "", visits, ...rest } = h;
-  return { id, first: Number(first), last: Number(last), device, browser, os, country, city, ref, utm, visits: Number(visits ?? 0), counts: sum([rest]) };
+  const details = Object.fromEntries(DETAILS.map((d) => [d, h[d] ?? ""])) as Record<(typeof DETAILS)[number], string>;
+  const counts = Object.fromEntries(Object.keys(EVENTS).map((e) => [e, Number(h[e] ?? 0)]).filter(([, n]) => n));
+  return { ...details, id, first: Number(h.first), last: Number(h.last), visits: Number(h.visits ?? 0), counts };
 }
 
 export async function getVisitors(page: number, size = 50): Promise<{ visitors: Visitor[]; total: number }> {

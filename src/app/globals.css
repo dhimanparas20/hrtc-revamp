@@ -60,14 +60,18 @@
   --color-marigold: var(--marigold);
   --color-ladies: var(--ladies);
   --color-booked: var(--booked);
-  --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-heading), var(--font-body), sans-serif;
+  --font-sans: var(--font-body), var(--font-hindi), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-hindi), var(--font-body), sans-serif;
 }
 
 @layer base {
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow-x: hidden; }
   h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  html[data-wait] body { visibility: hidden; }
+  /* Hindi letters have marks above and below the line, which tight spacing would cut off. */
+  :lang(hi) :is(h1, h2, h3) { line-height: 1.3 !important; letter-spacing: 0 !important; }
+  :lang(hi) .truncate { line-height: 1.6; }
   button, select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }

@@ -26,11 +26,27 @@ function ids() {
   return { v: visitor, s: visit };
 }
 
-/** Records an anonymous event. It never throws and never delays the page. */
+let detailsSent = false;
+
+/** Sent once per page load. A value the server would refuse is left out, so it cannot lose the event. */
+function deviceDetails(): Pick<TrackedEvent, "screen" | "lang" | "tz" | "net"> {
+  if (detailsSent) return {};
+  detailsSent = true;
+  const keep = (value: string | undefined, rule: RegExp) => (value && rule.test(value) ? value : undefined);
+  const net = (navigator as { connection?: { effectiveType?: string } }).connection?.effectiveType;
+  return {
+    screen: keep(`${screen.width}x${screen.height}`, /^\d{2,5}x\d{2,5}$/),
+    lang: keep(navigator.language, /^[A-Za-z0-9-]{2,20}$/),
+    tz: keep(Intl.DateTimeFormat().resolvedOptions().timeZone, /^[\w/+-]{2,40}$/),
+    net: keep(net, /^(slow-2g|[234]g)$/) as TrackedEvent["net"],
+  };
+}
+
+/** Records an event under a random visitor ID. It never throws and never delays the page. */
 export function track(e: EventName, details: Details = {}): void {
   try {
     if ((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
-    const body = JSON.stringify({ ...ids(), e, ...details });
+    const body = JSON.stringify({ ...ids(), e, ...deviceDetails(), ...details });
     if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/track", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});
     }

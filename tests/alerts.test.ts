@@ -8,6 +8,7 @@ const id = "11111111-1111-4111-8111-111111111111";
 describe("tracking accepts no personal data", () => {
   const event = { v: id, s: id, e: "search", from: "1", to: "2", date: "2026-12-25", n: 4 };
   it("takes a plain event", () => expect(eventSchema.safeParse(event).success).toBe(true));
+  it("takes device details", () => expect(eventSchema.safeParse({ ...event, screen: "390x844", lang: "en-IN", tz: "Asia/Kolkata", net: "4g" }).success).toBe(true));
   it.each([{ name: "A Person" }, { mobile: "6000000000" }, { bus: "a@b.com" }, { ref: "https://x.com/?email=a" }, { from: "Shimla" }, { e: "other" }])("refuses %o", (extra) => {
     expect(eventSchema.safeParse({ ...event, ...extra }).success).toBe(false);
   });

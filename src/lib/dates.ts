@@ -58,9 +58,10 @@ export function formatMoment(t: number): string {
 }
 
 /** Rewrites every 24-hour time in a text, including HRTC's "04:50 HRS". Display only: HRTC expects the original. */
-export function toHour12(text: string): string {
+export function toHour12(text: string, hindi = false): string {
   return text.replace(/(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])(?:\s*(?:hrs|hours)\b\.?)?/gi, (_, h: string, m: string) => {
     const hour = Number(h);
-    return `${hour % 12 || 12}:${m} ${hour < 12 ? "AM" : "PM"}`;
+    const half = hindi ? (hour < 4 ? "रात" : hour < 12 ? "सुबह" : hour < 16 ? "दोपहर" : hour < 20 ? "शाम" : "रात") : hour < 12 ? "AM" : "PM";
+    return `${hour % 12 || 12}:${m} ${half}`;
   });
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { AdminNav } from "@/components/admin/nav";
-import { ClockToggle } from "@/components/clock";
+import { ClockToggle } from "@/components/times";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireAdmin } from "@/lib/admin/auth";
 import { countPending } from "@/lib/alerts/store";

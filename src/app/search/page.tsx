@@ -3,6 +3,7 @@ import { SearchForm } from "@/components/search-form";
 import { ResultsView } from "@/components/results-view";
 import { todayInIndia } from "@/lib/dates";
 import { parseTrip, searchHref } from "@/lib/trip";
+import { T } from "@/components/language";
 
 export const metadata: Metadata = { title: "Buses", robots: { index: false } };
 
@@ -12,8 +13,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   if (!trip) {
     return (
       <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-        <h1 className="text-3xl font-bold">Start a new search</h1>
-        <p className="mt-2 text-muted">This link has a missing stop or a date that can no longer be booked.</p>
+        <h1 className="text-3xl font-bold"><T>Start a new search</T></h1>
+        <p className="mt-2 text-muted"><T>This link has a missing stop or a date that can no longer be booked.</T></p>
         <div className="raised mt-6 rounded-3xl p-4 sm:p-6"><SearchForm today={today} /></div>
       </div>
     );

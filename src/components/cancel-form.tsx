@@ -6,8 +6,10 @@ import { track } from "@/lib/analytics/track";
 import { postForm } from "@/lib/hrtc/post-form";
 import { cancelForm } from "@/lib/hrtc/ticket-forms";
 import { checkTicket, focusFirstError, TicketFields } from "./ticket-fields";
+import { useLang } from "./language";
 
 export function CancelForm() {
+  const { t } = useLang();
   const [input, setInput] = useState({ ticket: "", mobile: "" });
   const [errors, setErrors] = useState<ReturnType<typeof checkTicket>>({});
   const [sent, setSent] = useState(false);
@@ -22,9 +24,9 @@ export function CancelForm() {
       track("cancel");
     }}>
       <TicketFields value={input} errors={errors} onChange={(v) => { setInput(v); setSent(false); }} />
-      <button type="submit" className="btn btn-primary h-12 sm:justify-self-start">Continue on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>
+      <button type="submit" className="btn btn-primary h-12 sm:justify-self-start">{t("Continue on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button>
       <p aria-live="polite" className="text-sm text-muted">
-        {sent ? "Finish in the HRTC tab. If it did not open, allow pop-ups and try again." : "Nothing is cancelled until you confirm on HRTC."}
+        {sent ? t("Finish in the HRTC tab. If it did not open, allow pop-ups and try again.") : t("Nothing is cancelled until you confirm on HRTC.")}
       </p>
     </form>
   );

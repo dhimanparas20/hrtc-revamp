@@ -95,7 +95,7 @@ export function getTimetable(from: string, to: string, date: string): Promise<Se
   return cached(`timetable:${from}:${to}:${date}`, TIMETABLE, () => loadServices(from, to, date));
 }
 
-export function getSeats(q: SeatQuery, boardId?: string, dropId?: string): Promise<SeatResponse> {
+export function getSeats(q: SeatQuery, boardId?: string, dropId?: string, wantedConcession?: string): Promise<SeatResponse> {
   return parsed(async () => {
     const boardRes = await request(boardingUrl(q));
     const cookie = boardRes.headers.getSetCookie().map((c) => c.split(";", 1)[0]).join("; ");
@@ -105,12 +105,13 @@ export function getSeats(q: SeatQuery, boardId?: string, dropId?: string): Promi
     }
     const board = info.boarding.find((s) => s.id === boardId) ?? info.boarding[0]!;
     const drop = info.dropping.find((s) => s.id === dropId) ?? info.dropping[0]!;
+    const concessionId = info.concessions.find((c) => c.id === wantedConcession)?.id ?? info.standardConcessionId;
     const params = new URLSearchParams({
       ajaxAction: "fw", endPlaceId: q.to, startPlaceId: q.from,
       onwardBoardId: board.id, onwardDroppingId: drop.id, searchType: "0",
       serviceCategoryId: q.categoryId, serviceId: q.serviceId,
       txtJourneyDate: toHrtcDate(q.date), txtReturnJourneyDate: "",
-      srvcTypeCatgId: "", singleLady: "", concessionId: info.standardConcessionId,
+      srvcTypeCatgId: "", singleLady: "", concessionId,
     });
     const res = await request(`${HRTC_BASE}/ajax/forward/layout/view.do?${params}`, {
       method: "POST", headers: { cookie },
@@ -118,7 +119,7 @@ export function getSeats(q: SeatQuery, boardId?: string, dropId?: string): Promi
     return {
       boarding: info.boarding, dropping: info.dropping,
       boardId: board.id, dropId: drop.id,
-      concessionId: info.standardConcessionId,
+      concessions: info.concessions, concessionId,
       layout: parseLayout(await res.text()),
     };
   });

@@ -121,8 +121,10 @@ const update = z.object({
   level: z.enum(["info", "warning", "urgent"]),
   title: z.string().trim().min(3, "Enter a title.").max(80),
   text: z.string().trim().min(3, "Enter a message.").max(LIMITS.text),
+  titleHi: z.string().trim().max(80), textHi: z.string().trim().max(LIMITS.text),
   from: z.string().regex(/^\d{0,20}$/), to: z.string().regex(/^\d{0,20}$/),
   hours: z.coerce.number().int().min(0).max(720),
+  notify: z.literal("on").optional().transform(Boolean),
 });
 
 export async function createUpdateAction(_: Result | null, data: FormData) {

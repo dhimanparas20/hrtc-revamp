@@ -5,6 +5,7 @@ import { key, run, unlink, VISITOR_TTL_S } from "../admin/keys";
 import { parseIndiaLocal } from "../dates";
 import { getOrigins } from "../hrtc/client";
 import type { Place } from "../hrtc/types";
+import { notifyReport, notifyUpdate } from "../push/store";
 import { getRedis } from "../redis";
 import { RequestError } from "../request-error";
 import { CATEGORIES, checkReport, type Feed, type Level, type Report, type ReportInput, type Update } from "./types";
@@ -96,7 +97,9 @@ export async function createReport(input: ReportInput, ip: string): Promise<{ re
     await run(redis.pipeline().zrem(key("live"), ...old).zrem(key("pending"), ...old));
     await unlink(redis, old.flatMap(allKeys));
   }
-  return { report: publicReport({ ...saved, verified: false, confirms: 0 }), live };
+  const report = publicReport({ ...saved, verified: false, confirms: 0 });
+  if (live) notifyReport(report);
+  return { report, live };
 }
 
 /** Picks public fields one by one, so contact details can never slip through. */
@@ -202,6 +205,7 @@ export async function moderate(id: string, action: ReportAction): Promise<void> 
   await run(redis.multi()
     .hset(main, { status: "live", reviewed: 1, expires, ...(action === "verify" ? { verified: 1 } : {}) })
     .del(flags).zadd(key("live"), expires, id).zrem(key("pending"), id));
+  if (report.status === "pending") notifyReport(publicReport({ ...report, verified: action === "verify" || report.verified }));
   await audit(action === "verify" ? "Marked a report as checked" : "Published a report", about);
 }
 
@@ -210,11 +214,12 @@ export async function listUpdates(): Promise<Update[]> {
   return all.map((u) => JSON.parse(u) as Update).sort((a, b) => b.t - a.t);
 }
 
-export async function createUpdate(input: { level: Level; title: string; text: string; from: string; to: string; hours: number }): Promise<void> {
+export async function createUpdate(input: { level: Level; title: string; text: string; titleHi: string; textHi: string; from: string; to: string; hours: number; notify: boolean }): Promise<void> {
   const [from, to] = await Promise.all([findPlace(input.from), findPlace(input.to)]);
   const now = Date.now();
-  const update: Update = { id: randomUUID(), t: now, level: input.level, title: input.title, text: input.text, from, to, expires: input.hours ? now + input.hours * 3_600_000 : null };
+  const update: Update = { id: randomUUID(), t: now, level: input.level, title: input.title, text: input.text, titleHi: input.titleHi || undefined, textHi: input.textHi || undefined, from, to, expires: input.hours ? now + input.hours * 3_600_000 : null };
   await db().hset(key("updates"), update.id, JSON.stringify(update));
+  if (input.notify) notifyUpdate(update);
   await audit("Posted an alert", update.title);
 }
 

@@ -107,11 +107,17 @@ export function parseBoarding(html: string): BoardingInfo {
   const boarding = stops("#ForwardBoardId");
   const dropping = stops("#ForwardDroppingId");
   if (!boarding.length || !dropping.length) throw new HrtcParseError("Boarding points not found");
-  const standard = $("#concessionId option").toArray().find((el) => /no discount/i.test($(el).text()));
+  // Other concessions have rules of their own, such as women only, so they are left to HRTC.
+  const concessions = $("#concessionId option").toArray()
+    .map((el) => ({ id: $(el).attr("value") ?? "", name: clean($(el).text()) }))
+    .filter((c) => /^\d+$/.test(c.id) && /^(no discount|smart card|samman card)$/i.test(c.name))
+    .sort((a, b) => Number(/no discount/i.test(b.name)) - Number(/no discount/i.test(a.name)));
+  const standard = concessions.find((c) => /no discount/i.test(c.name));
   return {
     boarding,
     dropping,
-    standardConcessionId: standard ? ($(standard).attr("value") ?? null) : null,
+    standardConcessionId: standard?.id ?? null,
+    concessions,
     perPassengerConcession: $("#paxConcessionAllowed").attr("value") === "true",
   };
 }
@@ -170,6 +176,8 @@ export function parseLayout(html: string): SeatLayout {
     seats,
     maxPassengers: Math.max(1, toNumber($("input[name=maxPassengerAllowed]").last().attr("value")) || 6),
     cancellationNote: clean($(".dynFrTxtCs").first().text()) || null,
+    concessionPercent: toNumber(field("concessionPercent")) || 0,
+    cardRequired: $("input[name^=cardNumber]").length > 0 || $("input[id^=passCardRequired]").attr("value") === "Y",
     supported: !wholeVehicle,
     formFields: Object.fromEntries(FORM_FIELDS.map((name) => [name, field(name)])),
   };

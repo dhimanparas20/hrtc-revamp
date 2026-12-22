@@ -60,6 +60,18 @@ export function fareSummary(passengers: Passenger[], basicFare: number) {
   return { adults, children, total, basic: !children && fits ? basicFare * adults : null };
 }
 
+/**
+ * The discount for the chosen concession, worked out the way HRTC's own page does it: a percentage
+ * of the basic fare, rounded down. Tolls and levies are not discounted. Null when it is not certain.
+ */
+export function concessionDiscount(passengers: Passenger[], layout: SeatResponse["layout"]): number | null {
+  if (!layout.concessionPercent || !passengers.length) return 0;
+  const basic = Number(layout.formFields.forwardAdultFare);
+  // HRTC gives a card concession to one passenger per booking.
+  if (passengers.length !== 1 || !(basic > 0) || basic > passengers[0]!.fare) return null;
+  return Math.floor((basic * layout.concessionPercent) / 100);
+}
+
 export interface HandoffInput {
   query: SeatQuery;
   fromName: string;
@@ -78,6 +90,7 @@ export interface Handoff {
 }
 
 export function buildHandoff({ query: q, fromName, toName, seats, passengers, contact, alternateStop = "" }: HandoffInput): Handoff {
+  // The full fare, even with a concession. HRTC takes the discount off itself.
   const total = passengers.reduce((sum, p) => sum + p.fare, 0);
   const fields: Fields = [
     ["ajaxAction", "bookTickets"], ["contextPath", "/oprs-web"], ["refineDays", "0"], ["maxAgeCh", String(MAX_CHILD_AGE)],

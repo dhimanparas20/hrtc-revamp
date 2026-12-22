@@ -7,12 +7,12 @@ const query = z.object({
   serviceId: idSchema, routeId: idSchema, categoryId: idSchema,
   departure: timeSchema, arrival: timeSchema,
   arrivalDay: z.coerce.number().int().min(0).max(5),
-  boardId: idSchema.optional(), dropId: idSchema.optional(),
+  boardId: idSchema.optional(), dropId: idSchema.optional(), concessionId: idSchema.optional(),
 });
 
 export function GET(req: Request) {
   return respond(req, { cacheControl: "no-store" }, async () => {
-    const { boardId, dropId, ...q } = query.parse(Object.fromEntries(new URL(req.url).searchParams));
-    return getSeats(q, boardId, dropId);
+    const { boardId, dropId, concessionId, ...q } = query.parse(Object.fromEntries(new URL(req.url).searchParams));
+    return getSeats(q, boardId, dropId, concessionId);
   });
 }

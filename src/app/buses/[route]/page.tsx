@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Moment, TimeText } from "@/components/clock";
+import { Moment } from "@/components/times";
 import { RouteLinks } from "@/components/route-links";
 import { SearchForm } from "@/components/search-form";
 import { FaqList, JsonLd } from "@/components/seo";
@@ -13,6 +13,7 @@ import type { BusService, SearchResult } from "@/lib/hrtc/types";
 import { findRoute, relatedRoutes, routeTitle, type Route } from "@/lib/routes";
 import { absolute, breadcrumbLd, faqLd, pageMeta, type Faq } from "@/lib/seo";
 import { searchHref } from "@/lib/trip";
+import { T } from "@/components/language";
 
 export async function generateMetadata({ params }: PageProps<"/buses/[route]">): Promise<Metadata> {
   const route = findRoute((await params).route);
@@ -70,37 +71,37 @@ export default async function RoutePage({ params }: PageProps<"/buses/[route]">)
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
       <JsonLd graph={graph} />
-      <nav aria-label="Breadcrumb" className="text-sm font-semibold text-muted"><Link href="/buses" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink">All bus routes</Link></nav>
-      <h1 className="text-3xl font-extrabold sm:text-4xl">{name} HRTC buses</h1>
-      {found && <p className="mt-3 max-w-2xl text-lg"><TimeText>{found.faqs.slice(0, 2).map(([, a]) => a).join(" ")}</TimeText></p>}
+      <p className="text-sm font-semibold text-muted"><Link href="/buses" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink"><T>All bus routes</T></Link></p>
+      <h1 className="text-3xl font-extrabold sm:text-4xl"><T>{`${name} HRTC buses`}</T></h1>
+      {found && <p className="mt-3 max-w-2xl text-lg"><T>{found.faqs[0]![1]}</T> <T>{found.faqs[1]![1]}</T></p>}
       <div className="glass relative z-10 mt-6 rounded-3xl p-4 sm:p-6"><SearchForm today={today} initial={trip} /></div>
 
       <section className="mt-10" aria-labelledby="times">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="times" className="text-2xl font-bold">Timings for {formatDate(date)}</h2>
-            {result && <p className="mt-1 text-sm text-muted">Read from HRTC on <Moment t={Date.parse(result.fetchedAt)} />. Check seats before you travel.</p>}
+            <h2 id="times" className="text-2xl font-bold"><T>{`Timings for ${formatDate(date)}`}</T></h2>
+            {result && <p className="mt-1 text-sm text-muted"><T>Read from HRTC on </T><Moment t={Date.parse(result.fetchedAt)} />. <T>Check seats before you travel.</T></p>}
           </div>
-          <Link href={searchHref(trip)} prefetch={false} className="btn btn-primary">See live seats</Link>
+          <Link href={searchHref(trip)} prefetch={false} className="btn btn-primary"><T>See live seats</T></Link>
         </div>
         {found ? (
           <ul className="raised rounded-2xl px-4 sm:px-5">
             {found.byTime.map((s) => (
               <li key={`${s.serviceId}-${s.departure}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 border-t border-line py-3 first:border-0 sm:grid-cols-[15.5rem_1fr_7rem_5rem]">
-                <span className="font-bold tabular-nums"><TimeText>{`${s.departure} to ${s.arrival}`}</TimeText>{Boolean(s.booking?.arrivalDay) && <span className="text-sm font-medium text-muted"> {s.booking!.arrivalDay === 1 ? "next day" : `+${s.booking!.arrivalDay} days`}</span>}</span>
-                <span className="row-start-2 text-sm text-muted sm:row-auto">{s.busType}, service {s.number}</span>
-                <span className="row-start-3 text-sm text-muted sm:row-auto">{formatDuration(s.durationMinutes)}</span>
+                <span className="font-bold tabular-nums"><T>{`${s.departure} to ${s.arrival}`}</T>{Boolean(s.booking?.arrivalDay) && <span className="text-sm font-medium text-muted"> <T>{s.booking!.arrivalDay === 1 ? "next day" : `+${s.booking!.arrivalDay} days`}</T></span>}</span>
+                <span className="row-start-2 text-sm text-muted sm:row-auto"><T>{`${s.busType}, service ${s.number}`}</T></span>
+                <span className="row-start-3 text-sm text-muted sm:row-auto"><T>{formatDuration(s.durationMinutes)}</T></span>
                 <span className="col-start-2 row-start-1 text-right font-bold sm:col-auto sm:row-auto">{rupees(s.fare)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="raised rounded-2xl p-6">{result ? `HRTC lists no buses for ${day}. Try another date above.` : "HRTC could not be reached. Use the search above to try again."}</p>
+          <p className="raised rounded-2xl p-6"><T>{result ? `HRTC lists no buses for ${day}. Try another date above.` : "HRTC could not be reached. Use the search above to try again."}</T></p>
         )}
       </section>
 
-      {found && <section className="mt-12" aria-labelledby="questions"><h2 id="questions" className="text-2xl font-bold">Common questions</h2><FaqList faqs={found.faqs} /></section>}
-      <section className="mt-12" aria-labelledby="related"><h2 id="related" className="mb-5 text-2xl font-bold">Related routes</h2><RouteLinks routes={relatedRoutes(route)} /></section>
+      {found && <section className="mt-12" aria-labelledby="questions"><h2 id="questions" className="text-2xl font-bold"><T>Common questions</T></h2><FaqList faqs={found.faqs} /></section>}
+      <section className="mt-12" aria-labelledby="related"><h2 id="related" className="mb-5 text-2xl font-bold"><T>Related routes</T></h2><RouteLinks routes={relatedRoutes(route)} /></section>
     </div>
   );
 }

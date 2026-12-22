@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { feedbackAction } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/forms";
 import { PageHead, Pager, Tabs, toPage } from "@/components/admin/ui";
-import { Moment } from "@/components/clock";
+import { Moment } from "@/components/times";
 import { requireAdmin } from "@/lib/admin/auth";
 import { countNewFeedback, listFeedback } from "@/lib/feedback/store";
 import { KINDS } from "@/lib/feedback/types";

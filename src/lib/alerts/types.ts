@@ -35,6 +35,9 @@ export interface Update extends Located {
   level: Level;
   title: string;
   text: string;
+  /** Shown to people who use the site in Hindi. English is used when empty. */
+  titleHi?: string;
+  textHi?: string;
   expires: number | null;
 }
 

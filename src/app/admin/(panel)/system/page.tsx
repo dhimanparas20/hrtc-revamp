@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { endSessionsAction, resetAnalyticsAction } from "@/app/admin/actions";
 import { ActionButton, TypedConfirm } from "@/components/admin/forms";
 import { bytes, duration, num, PageHead, Panel } from "@/components/admin/ui";
-import { Moment } from "@/components/clock";
+import { Moment } from "@/components/times";
 import { DetailList } from "@/components/ticket-card";
 import { countSessions, requireAdmin } from "@/lib/admin/auth";
 import { checkHrtc, redisInfo } from "@/lib/admin/health";
@@ -52,7 +52,7 @@ export default async function SystemPage() {
 }
 
 const NAMES: Record<string, string> = {
-  search: "Stops, buses and seats", weather: "Weather", lookup: "Tickets and bus status", alerts: "Alerts", vote: "Votes on reports", report: "Reports and replies", feedback: "Feedback",
+  search: "Stops, buses and seats", weather: "Weather", lookup: "Tickets and bus status", alerts: "Alerts", vote: "Votes on reports", report: "Reports and replies", feedback: "Feedback", push: "Notification sign-ups",
   timeout: "HRTC timed out", unavailable: "HRTC unavailable", changed: "HRTC page not recognised", unsupported: "Bus not supported", rate_limited: "Rate limited", internal: "App error",
 };
 

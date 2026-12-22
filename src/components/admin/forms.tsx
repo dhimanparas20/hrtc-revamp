@@ -86,16 +86,18 @@ export function AutoRefresh({ seconds = 15 }: { seconds?: number }) {
 
 const DURATIONS = [[1, "1 hour"], [6, "6 hours"], [24, "1 day"], [72, "3 days"], [168, "1 week"], [0, "Until I end it"]] as const;
 
-export function UpdateForm({ action }: { action: Action }) {
+export function UpdateForm({ action, subscribers }: { action: Action; subscribers: number }) {
   const [level, setLevel] = useState<Level>("info");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
+  const [titleHi, setTitleHi] = useState("");
+  const [textHi, setTextHi] = useState("");
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const places = useApi<Place[]>("/api/places");
   const [result, submit, busy] = useActionState<Result | null, FormData>(async (previous, data) => {
     const next = await action(previous, data);
-    if (next?.ok) { setTitle(""); setText(""); setFrom(null); setTo(null); setLevel("info"); }
+    if (next?.ok) { setTitle(""); setText(""); setTitleHi(""); setTextHi(""); setFrom(null); setTo(null); setLevel("info"); }
     return next;
   }, null);
   const picker = (label: string, value: Place | null, onChange: (p: Place | null) => void) => (
@@ -115,10 +117,13 @@ export function UpdateForm({ action }: { action: Action }) {
       </fieldset>
       <Field label="Title" name="title" value={title} onChange={setTitle} maxLength={80} required />
       <TextArea label="Message" name="text" value={text} onChange={setText} hint={`Up to ${LIMITS.text} characters`} />
+      <Field label="Title in Hindi (optional)" name="titleHi" value={titleHi} onChange={setTitleHi} maxLength={80} lang="hi" hint="People using the site in Hindi see the English text when this is empty" />
+      <TextArea label="Message in Hindi (optional)" name="textHi" value={textHi} onChange={setTextHi} />
       <div className="grid gap-4 sm:grid-cols-2">{picker("Route from (optional)", from, setFrom)}{picker("Route to (optional)", to, setTo)}</div>
       <label className="text-sm font-bold"><span className="mb-1.5 block">Show for</span>
         <select name="hours" defaultValue="24" className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold">{DURATIONS.map(([h, l]) => <option key={h} value={h} className="bg-surface">{l}</option>)}</select>
       </label>
+      <label className="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" name="notify" defaultChecked className="size-5 shrink-0 accent-primary" /> Send a notification ({subscribers} {subscribers === 1 ? "browser" : "browsers"} signed up)</label>
       <p className="text-sm text-muted">Urgent alerts also appear on the home page and above every search. Alerts with a route appear above that route&apos;s buses.</p>
       <Notice result={result} />
       <button type="submit" disabled={busy} className="btn btn-primary h-12 justify-self-start">Post alert</button>

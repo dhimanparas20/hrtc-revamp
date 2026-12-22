@@ -12,6 +12,7 @@ export const GROUPS = {
   timetable: "Route page timetables",
   "bus-status": "Bus status",
   weather: "Weather",
+  popular: "Popular routes",
 } as const;
 export type Group = keyof typeof GROUPS;
 export const isGroup = (value: unknown): value is Group => typeof value === "string" && Object.hasOwn(GROUPS, value);

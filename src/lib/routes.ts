@@ -85,6 +85,10 @@ export const ROUTES: Route[] = PAIRS.map(([a, b]) => ({
   from: { id: TOWNS[a].id, name: TOWNS[a].name }, to: { id: TOWNS[b].id, name: TOWNS[b].name },
 }));
 
+const towns = new Map<string, string>(Object.values(TOWNS).map((t) => [t.id, t.town]));
+/** "Shimla" for "SHIMLA ISBT TUTIKANDI". Other stops only change case. */
+export const townName = (p: Place) => towns.get(p.id) ?? p.name.toLowerCase().replace(/(^|[^\p{L}])\p{L}/gu, (c) => c.toUpperCase());
+
 export const findRoute = (slug: string) => ROUTES.find((r) => r.slug === slug);
 export const routeTitle = (r: Route) => `${r.fromTown} to ${r.toTown}`;
 

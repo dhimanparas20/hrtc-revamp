@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { useLang } from "./language";
 
 /** Decorative. With reduced motion the bus is simply parked on the road. */
 export function HillRoad() {
+  const { t } = useLang();
   const [paused, setPaused] = useState(false);
   return (
     <div className={`road relative h-32 overflow-hidden sm:h-40 ${paused ? "road-paused" : ""}`}>
       <div className="parapet absolute inset-x-0 bottom-11 h-3" aria-hidden="true" />
       <div className="tarmac absolute inset-x-0 bottom-0 h-11" aria-hidden="true" />
       <div className="bus-lane pointer-events-none absolute inset-x-0 bottom-5" aria-hidden="true"><Bus /></div>
-      <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "Play bus animation" : "Pause bus animation"}
+      <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? t("Play bus animation") : t("Pause bus animation")}
         className="raised-sm absolute top-1 right-4 grid size-11 place-items-center rounded-full motion-reduce:hidden sm:right-6">
         {paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
       </button>

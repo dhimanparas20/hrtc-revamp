@@ -49,6 +49,10 @@ export const eventSchema = z.strictObject({
   outcome: z.enum(["ok", "empty", "error", "found", "rejected", "unreadable", "sent", "blocked", "closed", "timeout"]).optional(),
   ref: z.string().regex(/^[a-z0-9.-]{1,80}$/).optional(),
   utm: z.string().regex(/^[\w.-]{1,40}$/).optional(),
+  screen: z.string().regex(/^\d{2,5}x\d{2,5}$/).optional(),
+  lang: z.string().regex(/^[A-Za-z0-9-]{2,20}$/).optional(),
+  tz: z.string().regex(/^[\w/+-]{2,40}$/).optional(),
+  net: z.enum(["slow-2g", "2g", "3g", "4g"]).optional(),
 });
 export type TrackedEvent = z.infer<typeof eventSchema>;
 
@@ -64,4 +68,6 @@ export interface Activity {
   bus?: string;
   dep?: string;
   outcome?: TrackedEvent["outcome"];
+  /** Only in a visitor's own timeline, never in the shared feed. */
+  ip?: string;
 }

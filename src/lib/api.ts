@@ -26,6 +26,7 @@ const LIMITS = {
   alerts: { max: 120, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   vote: { max: 20, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   report: { max: 8, windowMs: 60 * MINUTE, message: "You have sent several messages. Try again in an hour." },
+  push: { max: 30, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   feedback: { max: 5, windowMs: 60 * MINUTE, message: "You have sent several messages. Try again in an hour." },
 } as const;
 

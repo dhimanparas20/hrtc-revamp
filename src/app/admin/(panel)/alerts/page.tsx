@@ -3,9 +3,10 @@ import { createUpdateAction, moderateAction, reportModeAction, updateAction } fr
 import { ActionButton, UpdateForm } from "@/components/admin/forms";
 import { PageHead, Pager, Panel, Tabs, toPage } from "@/components/admin/ui";
 import { ReportCard, UpdateCard } from "@/components/alert-cards";
-import { Moment } from "@/components/clock";
+import { Moment } from "@/components/times";
 import { requireAdmin } from "@/lib/admin/auth";
 import { countPending, getReportMode, listReports, listUpdates, type AdminReport } from "@/lib/alerts/store";
+import { countSubscribers } from "@/lib/push/store";
 
 export const metadata: Metadata = { title: "Alerts" };
 const SIZE = 20;
@@ -27,12 +28,12 @@ export default async function AlertsAdminPage({ searchParams }: PageProps<"/admi
 }
 
 async function MyAlerts() {
-  const updates = await listUpdates();
+  const [updates, subscribers] = await Promise.all([listUpdates(), countSubscribers()]);
   // Rendered per request, so the time is this request's.
   const now = new Date().getTime();
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Panel title="Post an alert"><UpdateForm action={createUpdateAction} /></Panel>
+      <Panel title="Post an alert"><UpdateForm action={createUpdateAction} subscribers={subscribers} /></Panel>
       <Panel title="Posted">
         {!updates.length ? <p className="text-sm text-muted">You have not posted any alerts.</p> : (
           <ul className="grid gap-5">

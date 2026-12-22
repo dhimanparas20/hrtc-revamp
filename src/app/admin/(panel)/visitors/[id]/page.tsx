@@ -21,7 +21,9 @@ export default async function VisitorPage({ params }: PageProps<"/admin/visitors
   const { visitor: v, timeline } = found;
   const details: [string, string][] = [
     ["First seen", formatMoment(v.first)], ["Last seen", formatMoment(v.last)],
-    ["Device", `${v.browser} on ${v.os}, ${v.device}`], ["Place", [v.city, countryName(v.country)].filter(Boolean).join(", ") || "Not known"],
+    ["IP address", v.ip || "Not known"], ["Place, from the IP", [v.city, v.region, countryName(v.country)].filter(Boolean).join(", ") || "Not known"], ["Approximate coordinates", v.coords],
+    ["Device", [v.model, v.device].filter(Boolean).join(", ")], ["Browser", `${v.browser} ${v.browserVersion}`.trim()], ["Operating system", `${v.os} ${v.osVersion}`.trim()],
+    ["Screen", v.screen], ["Language", v.lang], ["Time zone", v.tz], ["Connection", v.net],
     ["Came from", v.ref], ["Campaign", v.utm], ["Visits", num(v.visits)],
     ...Object.entries(v.counts).filter(([e]) => e in EVENTS).map(([e, n]): [string, string] => [EVENTS[e as EventName], num(n)]),
   ];

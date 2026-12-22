@@ -46,8 +46,24 @@ describe("boarding points", () => {
       boarding: [{ id: "1497338854193", name: "SHIMLA ISBT TUTIKANDI", time: "08:30" }],
       dropping: [{ id: "1497516974425", name: "DELHI ISBT KASHMIRI GATE", time: "17:30" }],
       standardConcessionId: "1497426580337",
+      concessions: [{ id: "1497426580337", name: "No Discount" }, { id: "1497426792080", name: "Smart Card" }],
       perPassengerConcession: false,
     });
+  });
+});
+
+describe("concessions", () => {
+  const html = fixture("board");
+  it("offers the cards HRTC lists and leaves out ones with other rules", () => {
+    const more = html.replace("Smart Card</option>", 'Smart Card</option><option value="1497427500921">Samman Card</option><option value="1497427668285">Woman Discount</option>');
+    expect(parseBoarding(more).concessions.map((c) => c.name)).toEqual(["No Discount", "Smart Card", "Samman Card"]);
+  });
+  it("reads the discount and spots a card number request", () => {
+    const page = fixture("layout-ordinary");
+    expect(parseLayout(page)).toMatchObject({ concessionPercent: 0, cardRequired: false });
+    const card = page.replace('name="concessionPercent" value="0.0"', 'name="concessionPercent" value="30.0"');
+    expect(parseLayout(card)).toMatchObject({ concessionPercent: 30, cardRequired: false });
+    expect(parseLayout(card.replace("</table>", '<input name="cardNumber" id="cardNumber"></table>')).cardRequired).toBe(true);
   });
 });
 

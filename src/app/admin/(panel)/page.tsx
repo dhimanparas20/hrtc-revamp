@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Bars, Columns, countryName, num, PageHead, Panel, percent, Stat, Tabs } from "@/components/admin/ui";
 import { AutoRefresh } from "@/components/admin/forms";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -38,7 +39,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/admin">
           <Bars items={o.funnel} against={Math.max(1, ...o.funnel.map((f) => f.count))} note={(item, i) => (i ? `(${percent(item.count, o.funnel[i - 1]!.count)} of the step before)` : "")} />
         </Panel>
         <Panel title="Page views by hour" note="India time"><Columns data={o.hours.map((value, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value }))} unit="views" /></Panel>
-        <Panel title="Top routes"><Bars items={o.top.route} /></Panel>
+        <Panel title="Top routes"><Bars items={o.top.route} /><Link href={`/admin/searches?days=${range}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4">All searches</Link></Panel>
         <Panel title="Routes with no buses" note="Demand HRTC did not serve online"><Bars items={o.top.empty} /></Panel>
         <Panel title="How far ahead people search"><Bars items={o.top.lead} /></Panel>
         <Panel title="Bus types opened"><Bars items={o.top.bus} /></Panel>

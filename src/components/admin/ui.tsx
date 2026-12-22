@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EVENTS, type Activity } from "@/lib/analytics/events";
 import type { Ranked } from "@/lib/analytics/read";
 import { formatDate } from "@/lib/dates";
-import { Moment } from "../clock";
+import { Moment } from "../times";
 
 export const num = (n: number) => n.toLocaleString("en-IN");
 export const plural = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
@@ -120,6 +120,7 @@ export function ActivityList({ items, showVisitor = true }: { items: Activity[];
             <b>{EVENTS[a.e] ?? a.e}</b>{" "}
             {[a.path, a.route, a.date && `for ${formatDate(a.date)}`, a.bus, a.n !== undefined && (a.e === "search" ? `${a.n} buses` : `${a.n} ${a.n === 1 ? "seat" : "seats"}`), a.outcome && a.e !== "report" && a.e !== "feedback" && OUTCOMES[a.outcome]].filter(Boolean).join(", ")}
           </span>
+          {a.ip && <span className="text-muted wrap-anywhere">{a.ip}</span>}
           {showVisitor && <Link href={`/admin/visitors/${a.v}`} className="font-semibold text-primary underline underline-offset-4">{shortId(a.v)}</Link>}
         </li>
       ))}

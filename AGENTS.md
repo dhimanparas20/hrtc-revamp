@@ -16,7 +16,7 @@ The code is proprietary. See [LICENSE](LICENSE).
 4. **Never cache seat maps.** People choose a seat from them.
 5. **Never pay, confirm a cancellation or hold seats in automated tests.** Submitting a booking holds a real seat.
 6. **Never commit secrets.** `REDIS_URL` belongs in `.env.local`, `.env` or the host's settings.
-7. **Never record personal data in analytics.** `eventSchema` is strict and has no free text. Keep it that way.
+7. **Never record names, contact details or ticket numbers in analytics.** `eventSchema` is strict and has no free text. IP addresses belong only in a visitor's own profile and timeline, with a 90-day expiry. If you collect anything new, update `/privacy` in the same change.
 8. **Check the admin session in every admin page, action and route.** The layout check alone is not enough.
 9. **Do not present the site as HRTC.** Keep the footer notice, and do not use HRTC's logo.
 
@@ -59,10 +59,14 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/lib/admin/` | Sign-in, sessions, cache tools, audit log, health |
 | `src/lib/analytics/` | Event schema, `record`, and reads for the panel |
 | `src/lib/alerts/` | Report rules (shared with the browser) and storage |
+| `src/lib/push/` | Browser notifications. `PUSH_HOSTS` limits where the server may send |
+| `src/app/sw.js/route.ts` | Service worker. Notifications only, never caching |
 | `src/lib/feedback/` | Feedback rules (shared with the browser) and storage |
 | `src/lib/routes.ts` | Towns and pairs that have a route page |
 | `src/lib/seo.ts` | Site address, page metadata, questions, structured data |
-| `src/components/clock.tsx` | The 24-hour and 12-hour switch |
+| `src/components/clock.ts`, `times.tsx` | The 24-hour and 12-hour choice, and how times are shown |
+| `src/components/language.tsx` | The language switch, `useLang()` and `<T>` |
+| `src/lib/i18n/` | Hindi text (`hindi.ts`), place names (`places.ts`) and the lookup (`translate.ts`) |
 | `src/components/seat-sheet.tsx` | Seats, passengers, summary and handoff steps |
 | `src/components/booking-summary.tsx` | Final check before HRTC opens |
 | `src/components/ticket-tools.tsx` | Ticket, payment and bus status tabs |
@@ -96,6 +100,9 @@ Details that are easy to miss:
 - `desiredBoardingPoint` is the alternate boarding point: free text, 30 characters, letters, numbers, spaces and hyphens only.
 - The seat price already includes tolls and levies. HRTC's service charge is added only on its payment page, so do not estimate it.
 - Gender codes: male 24, female 25, transgender 27. Passenger types: adult 16, child 17 (age 11 or under).
+- `concessionId` picks the concession. HRTC lists Samman Card only on some buses, limits a concession to one passenger, and takes `concessionPercent` off the basic fare, rounded down.
+- With a concession, still send the full fare in `forwardTotalBasicFare`. HRTC's server applies the discount.
+- HRTC's script can ask for a HimBus card number (`cardNumber`, `passCardRequired`). Its pages did not in December 2026. If one does, the app sends people to HRTC.
 - One booking takes up to six passengers. The seat layout page gives the limit.
 - Return trips are booked as two one-way trips.
 - Ticket pages mix three table styles. `readRows` in `ticket-parsers.ts` handles all three.
@@ -129,9 +136,19 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 - To add an event: extend `EVENTS` and `eventSchema`, call `track()`, then show it in the panel.
 - To add a report category: extend `CATEGORIES` with its own emoji.
 
+## Languages
+
+- The site is in English and Hindi. The admin panel is English only.
+- Write text in English inside `t("...")` in client components or `<T>...</T>` in server components, then add the Hindi to `hindi.ts`. `tests/hindi.test.ts` fails when an entry is missing.
+- For text with values, call `t(`Seat ${number}`)` and add `"Seat {0}"`. Values are translated too.
+- Never pass text typed by people to `t`, such as names and report descriptions.
+- Add a place name to `places.ts` only when its Hindi spelling is certain. Others stay in English.
+- Pages are sent in English and switch in the browser, so caching and search engines are unaffected.
+- Passenger names and the alternate boarding point must stay in English letters. HRTC rejects others.
+
 ## Times
 
-- Show every time with `BigTime`, `TimeText`, `Moment` or `useClock().time()`.
+- Show every time with `BigTime`, `Moment`, `<T>` or `useLang().time()`.
 - Keep raw 24-hour values in data sent to HRTC and to tracking.
 
 ## Search engines
@@ -187,6 +204,7 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 
 ## Not yet proven
 
+- A concession booking on HRTC's payment page.
 - Parsing a paid ticket. The fixture is based on HRTC's pre-payment page.
 - HRTC's one-time code and cancellation screens after the first form.
 - Child fares, sleeper decks and whole-vehicle layouts.

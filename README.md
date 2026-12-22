@@ -61,6 +61,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 - Filters for text, comfort, bus type, depot, departure, arrival, fare, seats left and online sale.
 - Sorting by departure, arrival, journey time, fare or seats left, in either direction. Earliest departure is the default.
 - Grouping by bus type, depot, departure or arrival time. Results load 20 at a time.
+- Popular routes on the home page, from what people searched that day, and the visitor's own last three searches. Those stay in their browser.
 - Timetable pages for popular routes, such as `/buses/shimla-to-delhi`.
 - Previous and next day buttons.
 
@@ -85,6 +86,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 **Alerts**
 - A bell in the header with updates from the admin and reports from travellers, each type with its own emoji.
 - Anyone can report a delay, breakdown, accident, road block, lost or found item, bad behaviour or something else.
+- Browser notifications for new alerts, with traveller reports as an extra choice.
 - Alerts for a route or bus also appear above matching search results.
 
 **Feedback**
@@ -95,6 +97,9 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 
 **Interface**
 - A 24-hour and 12-hour switch that changes every time on the site.
+- Smart Card and Samman Card concessions, with the discount shown before payment.
+- Today and Tomorrow buttons for the departure date.
+- English and Hindi, with one switch in the header. Stops with a confirmed Hindi spelling are shown and searchable in Hindi.
 - Light and dark themes that follow the device until changed.
 - Glass and neumorphic surfaces, with a border pattern based on Kullu shawls.
 - An animated hill bus on the home page, with a pause button.
@@ -144,6 +149,7 @@ Every setting is optional for searching and booking. The admin panel, analytics 
 | `REDIS_URL` | empty | Stores analytics, alerts and admin sessions, and shares the cache and rate limits. Use `rediss://` for TLS. |
 | `ADMIN_EMAIL` | empty | Email for `/admin`. Sign-in stays off until this and the password are set. |
 | `ADMIN_PASSWORD` | empty | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | made automatically | Keys for browser notifications. Kept in Redis when not set. If they change, each browser signs up again on its next visit to Alerts |
 | `SITE_URL` | Vercel production domain | Public address for canonical links, the sitemap and share images. Read at build time. |
 | `GOOGLE_SITE_VERIFICATION` | empty | Code from Google Search Console |
 | `BING_SITE_VERIFICATION` | empty | Code from Bing Webmaster Tools |
@@ -193,6 +199,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Destinations | 6 hours | 7 days |
 | Bus lists, fares, seats left | 30 seconds | 1 minute |
 | Route page timetables | 6 hours | 18 hours |
+| Popular routes | 5 minutes | 1 hour |
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |
 | Seat maps | Never cached | |
@@ -223,6 +230,14 @@ Forecasts come from [Open-Meteo](https://open-meteo.com/), which needs no API ke
 - The admin can let reports go live, review every report, or turn reporting off.
 - Reports are not sent to HRTC.
 
+### Browser notifications
+
+- Visitors turn them on in the alerts panel. They need HTTPS, or localhost.
+- **iPhone and iPad:** Apple allows them only from iOS 16.4, and only after the site is added to the Home Screen. The switch shows those steps.
+- The admin chooses for each alert whether to send a notification.
+- Traveller reports go only to people who ask for them, at most one every five minutes.
+- Turning them off, or removing the site, deletes the delivery address.
+
 ## Admin panel
 
 Set `REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, restart the app and open `/admin`.
@@ -230,7 +245,8 @@ Set `REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, restart the app and open `/
 | Page | What it does |
 |---|---|
 | Overview | Visitors, searches, booking steps, top routes, routes with no buses, devices, places and sources for 1, 7, 30 or 90 days. CSV export |
-| Visitors | Each anonymous visitor with a timeline. Delete one, or export the list |
+| Visitors | Each visitor with IP address, place, device details and a timeline. Delete one, or export the list |
+| Searches | Every route with searches, people, no-bus results, seats opened and pay clicks. Top stops, travel dates, weekdays and hours. A log of the last 10,000 searches. CSV export |
 | Activity | The last 1,000 actions, refreshed live |
 | Alerts | Post alerts by level, route and duration. Review, check, take down or delete reports |
 | Feedback | Read messages, mark them as done or delete them |
@@ -270,6 +286,9 @@ These routes serve the interface. They are not a public API and may change.
 | `POST /api/alerts` | A report | Whether it is live or waiting for review |
 | `POST /api/alerts/{id}` | A confirmation or flag | Updated report |
 | `PUT /api/alerts/{id}` | Private reply to a lost and found report | Nothing |
+| `GET /api/push` | none | Public key for notifications |
+| `POST /api/push` | A browser subscription | `ok` |
+| `DELETE /api/push` | `{ endpoint }` | `ok` |
 | `POST /api/feedback` | `{ kind, name, email, text }` | `ok` |
 | `POST /api/track` | One anonymous event | Nothing |
 | `GET /api/health` | none | `ok` and the cache in use |
@@ -309,6 +328,7 @@ src/
     admin/              Sign-in, cache tools, audit log, health
     analytics/          Event schema, recording and reading
     alerts/             Report rules and storage
+    push/               Browser notifications
     feedback/           Feedback rules and storage
     routes.ts seo.ts    Route pages, metadata and structured data
     api.ts              Input schemas and error responses
@@ -361,7 +381,7 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 
 ## Security and privacy
 
-- Visitors have no accounts. Analytics use a random ID stored in the browser and are never linked to a name, ticket or mobile number. `/privacy` explains this to visitors.
+- Visitors have no accounts. Analytics use a random ID stored in the browser, with the IP address, approximate place, device, browser, screen, language and time zone. They are never linked to a name, ticket or mobile number, only the admin can see them, and they are deleted 90 days after the last visit. `/privacy` explains this to visitors.
 - Events follow a strict schema with no free text, and Global Privacy Control is respected.
 - The admin session cookie is HTTP-only and limited to `/admin`. Redis stores only a hash of it.
 - Booking details go from the browser straight to HRTC.
@@ -380,9 +400,10 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 
 ## Known limits
 
+- Hindi covers this site only. HRTC's own pages, the admin panel and less common stop names stay in English.
 - HRTC can change its pages at any time, which would need a parser update.
 - Payment, one-time codes, refunds and final cancellation happen only on HRTC.
-- Smart Card and other concessions, and whole-vehicle bookings, must be made on HRTC.
+- Smart Card and Samman Card work for one passenger per booking, which is HRTC's limit. Other concessions and whole-vehicle bookings must be made on HRTC.
 - Ticket lookup was built from HRTC's pre-payment page and its "not found" reply. It has not been checked against a paid ticket.
 - Child fares and sleeper layouts have had little testing.
 - Seat counts in search results can be up to about 90 seconds old. The seat map is live.

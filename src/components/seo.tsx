@@ -1,5 +1,5 @@
 import type { Faq } from "@/lib/seo";
-import { TimeText } from "./clock";
+import { T } from "./language";
 
 /** Structured data. "<" is escaped so text from HRTC can never close the script tag. */
 export function JsonLd({ graph }: { graph: object[] }) {
@@ -12,8 +12,8 @@ export function FaqList({ faqs }: { faqs: readonly Faq[] }) {
     <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
       {faqs.map(([question, answer]) => (
         <div key={question} className="raised rounded-2xl p-5">
-          <h3 className="font-bold">{question}</h3>
-          <p className="mt-1.5 text-muted"><TimeText>{answer}</TimeText></p>
+          <h3 className="font-bold"><T>{question}</T></h3>
+          <p className="mt-1.5 text-muted"><T>{answer}</T></p>
         </div>
       ))}
     </div>

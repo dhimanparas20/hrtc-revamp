@@ -7,16 +7,16 @@ import { busLabel, track } from "@/lib/analytics/track";
 import { formatDate } from "@/lib/dates";
 import { rupees } from "@/lib/filters";
 import {
-  ALTERNATE_STOP_MAX, buildHandoff, cleanAlternateStop, startHandoff, submitHandoff, validateBooking,
+  ALTERNATE_STOP_MAX, buildHandoff, concessionDiscount, cleanAlternateStop, startHandoff, submitHandoff, validateBooking,
   type BookingErrors, type Contact, type Gender, type Handoff, type Passenger,
 } from "@/lib/hrtc/handoff";
 import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } from "@/lib/hrtc/types";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { useApi } from "@/lib/use-api";
 import { BookingSummary } from "./booking-summary";
-import { useClock } from "./clock";
 import { Field } from "./field";
 import { SeatMap } from "./seat-map";
+import { useLang } from "./language";
 
 type Step = "seats" | "passengers" | "summary" | "handoff";
 
@@ -32,12 +32,12 @@ interface Props {
 }
 
 export function SeatSheet({ service, from, to, date, onClose }: Props) {
-  const { time } = useClock();
+  const { t, time } = useLang();
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [step, setStep] = useState<Step>("seats");
-  const [stops, setStops] = useState<{ boardId?: string; dropId?: string }>({});
+  const [stops, setStops] = useState<{ boardId?: string; dropId?: string; concessionId?: string }>({});
   const [passengers, setPassengers] = useState<Passenger[]>([]);
   const [contact, setContact] = useState<Contact>({ mobile: "", email: "" });
   const [alternateStop, setAlternateStop] = useState("");
@@ -54,8 +54,11 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const params = new URLSearchParams({ ...query, arrivalDay: String(query.arrivalDay) });
   if (stops.boardId) params.set("boardId", stops.boardId);
   if (stops.dropId) params.set("dropId", stops.dropId);
+  if (stops.concessionId) params.set("concessionId", stops.concessionId);
   const { data, error, loading, reload } = useApi<SeatResponse>(`/api/seats?${params}`);
-  const total = passengers.reduce((sum, p) => sum + p.fare, 0);
+  const discount = data ? concessionDiscount(passengers, data.layout) ?? 0 : 0;
+  const total = passengers.reduce((sum, p) => sum + p.fare, 0) - discount;
+  const concession = data?.layout.concessionPercent ? data.concessions.find((c) => c.id === data.concessionId) : undefined;
 
   /** The journey only. Passenger and contact details are never tracked. */
   const journey = { from: from.id, to: to.id, date, bus: busLabel(service.busType), dep: service.departure };
@@ -88,14 +91,15 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
       return setPassengers(passengers.filter((p) => p.seat !== number));
     }
     if (passengers.length >= data!.layout.maxPassengers) {
-      return setLimit(`HRTC allows up to ${data!.layout.maxPassengers} seats in one booking.`);
+      return setLimit(concession ? "HRTC allows one passenger per booking with a concession." : `HRTC allows up to ${data!.layout.maxPassengers} seats in one booking.`);
     }
     setPassengers([...passengers, { seat: number, fare: seat.fare ?? service.fare, name: "", age: "", gender: "" }]);
   }
 
   function changeStop(next: typeof stops) {
-    setStops({ boardId: data?.boardId, dropId: data?.dropId, ...next });
+    setStops({ boardId: data?.boardId, dropId: data?.dropId, concessionId: data?.concessionId, ...next });
     setPassengers([]);
+    setLimit("");
   }
 
   function open(booking: Handoff) {
@@ -145,28 +149,28 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
           {(step === "passengers" || step === "summary") && (
-            <button type="button" onClick={() => go(step === "summary" ? "passengers" : "seats")} aria-label={step === "summary" ? "Back to passenger details" : "Back to seats"} className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><ArrowLeft className="size-5" /></button>
+            <button type="button" onClick={() => go(step === "summary" ? "passengers" : "seats")} aria-label={step === "summary" ? t("Back to passenger details") : t("Back to seats")} className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><ArrowLeft className="size-5" /></button>
           )}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-lg leading-tight font-bold sm:text-xl">
-              {TITLES[step]}
+              {t(TITLES[step])}
             </h2>
-            <p className="truncate text-sm text-muted">{formatDate(date)}, {time(service.departure)}, {service.busType}</p>
+            <p className="truncate text-sm text-muted">{t(formatDate(date))}, {time(service.departure)}, {t(service.busType)}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><X className="size-5" /></button>
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><X className="size-5" /></button>
         </header>
 
         <div ref={body} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
           {step === "seats" && loading && (
-            <div role="status" className="mx-auto max-w-xs"><span className="sr-only">Loading live seats</span><div className="skeleton h-14 rounded-xl" /><div className="skeleton mt-5 h-[28rem] rounded-3xl" /></div>
+            <div role="status" className="mx-auto max-w-xs"><span className="sr-only">{t("Loading live seats")}</span><div className="skeleton h-14 rounded-xl" /><div className="skeleton mt-5 h-[28rem] rounded-3xl" /></div>
           )}
           {step === "seats" && !loading && (error || !data?.layout.supported) && (
             <div className="mx-auto max-w-md py-12 text-center" role="alert">
-              <h3 className="text-xl font-bold">Seats are not available here</h3>
-              <p className="mt-2 text-muted">{error ?? "HRTC books this vehicle as a whole, not seat by seat."}</p>
+              <h3 className="text-xl font-bold">{t("Seats are not available here")}</h3>
+              <p className="mt-2 text-muted">{t(error ?? "HRTC books this vehicle as a whole, not seat by seat.")}</p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button type="button" onClick={reload} className="btn btn-primary">Try again</button>
-                <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="btn raised-sm">Book on HRTC</a>
+                <button type="button" onClick={reload} className="btn btn-primary">{t("Try again")}</button>
+                <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="btn raised-sm">{t("Book on HRTC")}</a>
               </div>
             </div>
           )}
@@ -177,8 +181,24 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
                 <Field label="Alternate boarding point (optional)" name="alternate-stop" value={alternateStop} onChange={(v) => setAlternateStop(cleanAlternateStop(v))}
                   maxLength={ALTERNATE_STOP_MAX} autoComplete="off" hint="Confirm it with the enquiry desk at the starting bus station. HRTC does not guarantee it." />
                 <StopSelect label="Get off at" stops={data.dropping} value={data.dropId} onChange={(dropId) => changeStop({ dropId })} />
+                {data.concessions.length > 1 && (
+                  <div>
+                    <label className="block min-w-0 text-sm font-bold">
+                      <span className="mb-1.5 block">{t("Concession")}</span>
+                      <select name="concession" value={data.concessionId} onChange={(e) => changeStop({ concessionId: e.target.value })} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold">
+                        {data.concessions.map((c) => <option key={c.id} value={c.id} className="bg-surface">{t(c.name)}</option>)}
+                      </select>
+                    </label>
+                    {concession && (
+                      <p className="mt-2 text-sm text-muted">
+                        <b className="text-primary">{t(`${data.layout.concessionPercent}% off the basic fare.`)}</b> {t("One passenger per booking. Choose this only if the passenger holds the card, and carry it on the journey.")}
+                      </p>
+                    )}
+                    {data.layout.cardRequired && <p role="alert" className="mt-2 text-sm font-bold text-accent">{t("HRTC needs the card number for this concession.")} <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="underline">{t("Book on HRTC")}</a></p>}
+                  </div>
+                )}
                 {data.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{time(data.layout.cancellationNote)}</p>}
-                <p className="text-sm text-muted">Fares shown are HRTC&apos;s standard fares. For Smart Card or other concessions, book on HRTC directly.</p>
+                <p className="text-sm text-muted">{t("Seats show HRTC's standard fares. For other concessions, book on HRTC directly.")}</p>
               </div>
               <SeatMap layout={data.layout} selected={passengers.map((p) => p.seat)} onToggle={toggle} />
             </div>
@@ -188,32 +208,32 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
             <form id="booking" onSubmit={submit} noValidate className="mx-auto grid max-w-2xl gap-5">
               {passengers.map((p, i) => (
                 <fieldset key={p.seat} className="raised min-w-0 rounded-2xl p-4 sm:p-5">
-                  <legend className="float-left mb-3 w-full font-bold">Seat {p.seat}</legend>
+                  <legend className="float-left mb-3 w-full font-bold">{t(`Seat ${p.seat}`)}</legend>
                   <div className="clear-both grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,1.2fr)]">
                     <Field className="col-span-2 sm:col-span-1" label="Full name" name={`name-${i}`} error={errors[`name-${i}`]} value={p.name} onChange={(name) => update(i, { name })} autoComplete={i === 0 ? "name" : "off"} maxLength={50} />
                     <Field label="Age" name={`age-${i}`} error={errors[`age-${i}`]} value={p.age} onChange={(age) => update(i, { age: age.replace(/\D/g, "") })} inputMode="numeric" maxLength={3} autoComplete="off" />
                     <label className="min-w-0 text-sm font-bold">
-                      <span className="mb-1.5 block">Gender</span>
+                      <span className="mb-1.5 block">{t("Gender")}</span>
                       <select name={`gender-${i}`} value={p.gender} aria-invalid={Boolean(errors[`gender-${i}`])} onChange={(e) => update(i, { gender: e.target.value as Gender })} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold">
-                        <option value="" className="bg-surface">Select</option>
-                        <option value="female" className="bg-surface">Female</option>
-                        <option value="male" className="bg-surface">Male</option>
-                        <option value="transgender" className="bg-surface">Transgender</option>
+                        <option value="" className="bg-surface">{t("Select")}</option>
+                        <option value="female" className="bg-surface">{t("Female")}</option>
+                        <option value="male" className="bg-surface">{t("Male")}</option>
+                        <option value="transgender" className="bg-surface">{t("Transgender")}</option>
                       </select>
-                      {errors[`gender-${i}`] && <span className="mt-1.5 block text-accent">{errors[`gender-${i}`]}</span>}
+                      {errors[`gender-${i}`] && <span className="mt-1.5 block text-accent">{t(errors[`gender-${i}`]!)}</span>}
                     </label>
                   </div>
                 </fieldset>
               ))}
               <fieldset className="raised min-w-0 rounded-2xl p-4 sm:p-5">
-                <legend className="float-left mb-3 w-full font-bold">Where HRTC sends the ticket</legend>
+                <legend className="float-left mb-3 w-full font-bold">{t("Where HRTC sends the ticket")}</legend>
                 <div className="clear-both grid gap-4 sm:grid-cols-2">
                   <Field label="Mobile number" name="mobile" error={errors.mobile} value={contact.mobile} onChange={(v) => updateContact({ mobile: v.replace(/\D/g, "") })} inputMode="numeric" autoComplete="tel-national" maxLength={10} />
                   <Field label="Email" name="email" type="email" error={errors.email} value={contact.email} onChange={(email) => updateContact({ email: email.trim() })} autoComplete="email" maxLength={150} />
                 </div>
               </fieldset>
-              {errors.form && <p role="alert" className="font-bold text-accent">{errors.form}</p>}
-              <p className="text-sm text-muted">These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.</p>
+              {errors.form && <p role="alert" className="font-bold text-accent">{t(errors.form)}</p>}
+              <p className="text-sm text-muted">{t("These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.")}</p>
             </form>
           )}
 
@@ -227,23 +247,23 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               {status === "opening" && <LoaderCircle className="mx-auto size-12 animate-spin text-primary" aria-hidden="true" />}
               {status === "sent" && <CheckCircle2 className="mx-auto size-12 text-primary" aria-hidden="true" />}
               <h3 className="mt-4 text-2xl font-bold">
-                {{ opening: "Opening HRTC", sent: "Finish in the HRTC tab", blocked: "Your browser blocked the HRTC tab", closed: "The HRTC tab was closed", timeout: "HRTC is taking too long" }[status]}
+                {t({ opening: "Opening HRTC", sent: "Finish in the HRTC tab", blocked: "Your browser blocked the HRTC tab", closed: "The HRTC tab was closed", timeout: "HRTC is taking too long" }[status])}
               </h3>
               <p className="mt-2 text-muted">
                 {status === "sent"
-                  ? "Check the details there, then pay. Your seat is confirmed only when HRTC issues the ticket."
-                  : status === "opening" ? "Your seats and passenger details will load in a new tab." : "Nothing has been paid. You can open it again."}
+                  ? t("Check the details there, then pay. Your seat is confirmed only when HRTC issues the ticket.")
+                  : status === "opening" ? t("Your seats and passenger details will load in a new tab.") : t("Nothing has been paid. You can open it again.")}
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {status !== "opening" && status !== "sent" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">Open HRTC</button>}
-                {status === "sent" && <button type="button" onClick={() => submitHandoff(handoff)} className="btn raised-sm">Send details again</button>}
-                {status === "sent" && <Link href="/ticket" className="btn btn-primary">Find my ticket</Link>}
+                {status !== "opening" && status !== "sent" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">{t("Open HRTC")}</button>}
+                {status === "sent" && <button type="button" onClick={() => submitHandoff(handoff)} className="btn raised-sm">{t("Send details again")}</button>}
+                {status === "sent" && <Link href="/ticket" className="btn btn-primary">{t("Find my ticket")}</Link>}
               </div>
               {status === "sent" && (
                 <ul className="raised mt-8 grid gap-3 rounded-2xl p-5 text-left text-sm">
-                  <li><b>Session timed out?</b> Use Send details again.</li>
-                  <li><b>Seat already booked?</b> Someone took it first. Close this and choose another.</li>
-                  <li><b>Paid already?</b> Do not send the details again. Find your ticket with its number and your mobile.</li>
+                  <li><b>{t("Session timed out?")}</b> {t("Use Send details again.")}</li>
+                  <li><b>{t("Seat already booked?")}</b> {t("Someone took it first. Close this and choose another.")}</li>
+                  <li><b>{t("Paid already?")}</b> {t("Do not send the details again. Find your ticket with its number and your mobile.")}</li>
                 </ul>
               )}
             </div>
@@ -253,14 +273,14 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
         {step !== "handoff" && (
           <footer className="glass flex items-center justify-between gap-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
             <div className="min-w-0" aria-live="polite">
-              {limit && step === "seats" ? <p className="text-sm font-bold text-accent">{limit}</p> : (
-                <p className="truncate text-sm font-semibold">{passengers.length ? `Seat ${passengers.map((p) => p.seat).join(", ")}` : "No seat selected"}</p>
+              {limit && step === "seats" ? <p className="text-sm font-bold text-accent">{t(limit)}</p> : (
+                <p className="truncate text-sm font-semibold">{passengers.length ? t(`Seat ${passengers.map((p) => p.seat).join(", ")}`) : t("No seat selected")}</p>
               )}
-              <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">+ HRTC charges</span></p>
+              <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">{t("+ HRTC charges")}</span></p>
             </div>
-            {step === "seats" && <button type="button" disabled={!passengers.length || loading} onClick={() => { go("passengers"); track("passengers", { ...journey, n: passengers.length }); }} className="btn btn-primary shrink-0">Continue</button>}
-            {step === "passengers" && <button type="submit" form="booking" className="btn btn-primary shrink-0">Review booking</button>}
-            {step === "summary" && <button type="button" onClick={pay} className="btn btn-primary shrink-0">Pay on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>}
+            {step === "seats" && <button type="button" disabled={!passengers.length || loading || data?.layout.cardRequired} onClick={() => { go("passengers"); track("passengers", { ...journey, n: passengers.length }); }} className="btn btn-primary shrink-0">{t("Continue")}</button>}
+            {step === "passengers" && <button type="submit" form="booking" className="btn btn-primary shrink-0">{t("Review booking")}</button>}
+            {step === "summary" && <button type="button" onClick={pay} className="btn btn-primary shrink-0">{t("Pay on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button>}
           </footer>
         )}
       </div>
@@ -269,12 +289,12 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 }
 
 function StopSelect({ label, stops, value, onChange }: { label: string; stops: StopOption[]; value: string; onChange: (id: string) => void }) {
-  const { time } = useClock();
+  const { t, time } = useLang();
   return (
     <label className="block min-w-0 text-sm font-bold">
-      <span className="mb-1.5 block">{label}</span>
+      <span className="mb-1.5 block">{t(label)}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold text-ellipsis">
-        {stops.map((s) => <option key={s.id} value={s.id} className="bg-surface">{s.time ? `${time(s.time)}  ${s.name}` : s.name}</option>)}
+        {stops.map((s) => <option key={s.id} value={s.id} className="bg-surface">{s.time ? `${time(s.time)}  ${t(s.name)}` : t(s.name)}</option>)}
       </select>
     </label>
   );

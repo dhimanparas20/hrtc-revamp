@@ -36,10 +36,17 @@ export interface StopOption {
   time: string;
 }
 
+export interface Concession {
+  id: string;
+  name: string;
+}
+
 export interface BoardingInfo {
   boarding: StopOption[];
   dropping: StopOption[];
   standardConcessionId: string | null;
+  /** "No Discount" first, then the card concessions this app can book. */
+  concessions: Concession[];
   perPassengerConcession: boolean;
 }
 
@@ -63,6 +70,10 @@ export interface SeatLayout {
   seats: Seat[];
   maxPassengers: number;
   cancellationNote: string | null;
+  /** Percentage HRTC takes off the basic fare for the chosen concession. */
+  concessionPercent: number;
+  /** True when HRTC wants the card number up front, which this app does not collect. */
+  cardRequired: boolean;
   /** False when HRTC uses a booking style this app does not reproduce. */
   supported: boolean;
   /** Non-personal hidden values that HRTC expects back with the booking. */
@@ -74,6 +85,7 @@ export interface SeatResponse {
   dropping: StopOption[];
   boardId: string;
   dropId: string;
+  concessions: Concession[];
   concessionId: string;
   layout: SeatLayout;
 }
