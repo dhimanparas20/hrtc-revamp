@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { addDays, isBookableDate, isIsoDate, toHrtcDate, todayInIndia } from "@/lib/dates";
+import { buildHandoff, validateBooking, type Passenger } from "@/lib/hrtc/handoff";
+
+const adult: Passenger = { seat: "35", fare: 582, name: "Test User", age: "30", gender: "male" };
+const child: Passenger = { seat: "36", fare: 582, name: "Test Child", age: "8", gender: "female" };
+const contact = { mobile: "6000000000", email: "test@example.com" };
+
+describe("validateBooking", () => {
+  it("accepts a valid booking", () => expect(validateBooking([adult, child], contact)).toEqual({}));
+  it("needs an adult", () => expect(validateBooking([child], contact).form).toBeTruthy());
+  it("reports each bad field", () => {
+    const errors = validateBooking([{ ...adult, name: "", age: "0", gender: "" }], { mobile: "123", email: "nope" });
+    expect(Object.keys(errors).sort()).toEqual(["age-0", "email", "form", "gender-0", "mobile", "name-0"]);
+  });
+});
+
+describe("buildHandoff", () => {
+  const handoff = buildHandoff({
+    query: { from: "1", to: "2", date: "2027-01-05", serviceId: "3", routeId: "4", categoryId: "5", departure: "10:18", arrival: "20:00", arrivalDay: 0 },
+    fromName: "A", toName: "B", passengers: [adult, child], contact,
+    seats: {
+      boarding: [], dropping: [], boardId: "1", dropId: "2", concessionId: "9",
+      layout: { rows: 6, columns: 11, levels: 1, seats: [], maxPassengers: 6, cancellationNote: null, supported: true, formFields: { rows: "6" } },
+    },
+  });
+  const all = (name: string) => handoff.fields.filter(([k]) => k === name).map(([, v]) => v);
+
+  it("keeps passenger rows aligned", () => {
+    expect(all("seatDetails")).toEqual(["35", "36"]);
+    expect(all("categoryCodeId")).toEqual(["16", "17"]);
+    expect(all("genderCodeId")).toEqual(["24", "25"]);
+    expect(all("currSeatIndex")).toEqual(["2"]);
+    expect(all("forwardTotalBasicFare")).toEqual(["1164.0"]);
+  });
+  it("uses HRTC's date format and keeps personal data out of the URL", () => {
+    expect(all("txtJourneyDate")).toEqual(["05/01/2027"]);
+    expect(handoff.sessionUrl).not.toMatch(/Test|6000000000|example/);
+    expect(handoff.action).toBe("https://online.hrtchp.com/oprs-web/booking/paxInfo.do");
+  });
+});
+
+describe("dates", () => {
+  it("uses the Indian calendar day", () => expect(todayInIndia(new Date("2026-12-22T19:00:00Z"))).toBe("2026-12-23"));
+  it("checks the booking window", () => {
+    expect(isBookableDate("2027-02-20", "2026-12-22")).toBe(true);
+    expect(isBookableDate("2027-02-21", "2026-12-22")).toBe(false);
+    expect(isBookableDate("2026-12-21", "2026-12-22")).toBe(false);
+    expect(isIsoDate("2027-02-30")).toBe(false);
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(toHrtcDate("2027-01-05")).toBe("05/01/2027");
+  });
+});

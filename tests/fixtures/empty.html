@@ -1,0 +1,502 @@
+<put name="showErrors" value="true"/>
+		<put name="showMsgs" value="false"/>
+	<input type="hidden" name="txtJourneyDate" value="05/01/2027" id="txtJourneyDate"><input type="hidden" name="Forward" id="Forward"/>
+<div class="Forwardfilters">
+	<div class="tcktfl FilterDivst" id="filterByDiv">
+<div class="wrap">
+	<div class="filters">
+	<div class="filterby clearfix">
+		<p class="filertitle">Filter by (Onward)</p>
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="BtFid">
+				Bus Type</span>
+			<span class="selectArrow">
+			<span class="p1" style="display: inline;">
+				<div class="arrowDownCs"></div>
+			</span>
+			<span style="display: none;" class="p2">X</span></span>
+			<div class="selectOptions" style="display: none;">
+				<ul>
+					<span class="Clear" value="Bus Type">
+						<a href="javascript:void(0);" onclick="javascript: delFil('Bustypes','ClearAll','')" class="noClr">Clear All</a>
+					</span>
+					
+					<li>
+							<label class="selectOption" value="201">
+								<input class="FilSearch" position="" name="NON A/C" title="Bustypes" type="checkbox" value="201" id="Bustypes201">
+								<span>
+									NON A/C</span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="1786804045654">
+								<input class="FilSearch" position="" name="Electric Bus " title="Bustypes" type="checkbox" value="1786804045654" id="Bustypes1786804045654">
+								<span>
+									Electric Bus </span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="202">
+								<input class="FilSearch" position="" name="AC SEATER" title="Bustypes" type="checkbox" value="202" id="Bustypes202">
+								<span>
+									AC SEATER</span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="205">
+								<input class="FilSearch" position="" name="A/C SLEEPER" title="Bustypes" type="checkbox" value="205" id="Bustypes205">
+								<span>
+									A/C SLEEPER</span>
+							</label>
+						</li>
+					</ul>
+			</div>
+		</div>
+	</div>
+
+		
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="BpFid">Boarding Points</span>
+			<span class="selectArrow">
+			<span class="p1" style="display: inline;">
+				<div class="arrowDownCs"></div>
+			</span>
+			<span style="display: none;" class="p2">X</span>
+			</span>
+			<div class="selectOptions" style="display: none;">
+				<ul>
+					<span class="Clear" value="Boarding Points">
+						<a href="javascript:void(0);" onclick="javascript: delFil('BoardingPoint','ClearAll','')" class="noClr">
+							Clear All</a>
+					</span>
+					</ul>
+			</div>
+		</div>
+	</div>
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="DpFid">Dropping Points</span>
+			<span class="selectArrow">
+			<span class="p1"><div class="arrowDownCs"></div></span>
+			<span style="display: none" class="p2">X</span></span>
+			<div class="selectOptions">
+				<ul>
+					<span class="Clear" value="Dropping Points"><a href="javascript:void(0);" onclick="javascript: delFil('DroppingPoint','ClearAll', '')" class="noClr">Clear All</a></span>
+					</ul>
+			</div>
+		</div>
+	</div>
+</div>
+
+	<div class="sortby">
+		<p class="filertitle">Sort by</p>
+		<div class="dropdown_custom_wrap">
+			<div class="dropdown_custom" id="ddOpen5">
+				Departure 00-24
+			</div>
+			<ul class="dropdown_list" id="ddlist5" style="display: none;">
+				<li  title="Availability Desc" id="Avail_asc_btn">
+					<label>
+						Availability High-Low</label>
+				</li>
+					
+				<li title="Availability Asc" id="Avail_desc_btn">
+					<label>
+						Availability Low-High</label>
+				</li>
+				
+				
+				
+				<li  title="Fare High-Low" id="Rate_asc_btn">
+					<label>
+						Fare High-Low</label>
+				</li>
+					
+				<li title="Fare Low-High" id="Rate_desc_btn">
+					<label>
+						Fare Low-High</label>
+				</li>
+				
+				<li  title="Departure 00-24" id="Start_asc_btn">
+					<label>Departure time (morning to evening)</label>
+				</li>
+				<li title="Departure 24-00" id="Start_desc_btn">
+					<label>Departure time (evening to morning)</label>
+				</li>
+				</ul>
+		</div>
+	</div>
+	</div>
+</div>
+</div>
+
+</div>
+
+
+<div class="ForwardactiveFiltersCS" id="ForwardActvFiltId">
+	<div id="ACTIVEFILTERS" class="hideClasTxt">
+			<p class="fl1">Active Filters: </p>
+		</div>
+	</div>
+  
+
+<input type="hidden" name="fwTotalServices" id="fwTotalServices" value="0"/>
+	<input type="hidden" name="fwTotalSeats" id="fwTotalSeats" value="0"/>
+	<input type="hidden" name="fwTotalDisplaySeats" id="fwTotalDisplaySeats" value="0"/>
+	<input type="hidden" name="fwTotalDisplayServices" id="fwTotalDisplayServices" value="0"/>
+<div style="padding-bottom: 10px; margin-top: -10px !important;">
+	<ul>
+		<li style="list-style: none;">10 % Discount can be availed in all types of buses by using Smart Card. Terms and Conditions apply. <a href="https://www.hrtchp.com/hrtc_info/Discounts.html" target="_blank">Click here...</a></li>
+ 		<li style="list-style: none;">30 % Discount can be availed  in all types of buses except AC buses by using Samman Card. Terms and Conditions apply. <a href="https://www.hrtchp.com/hrtc_info/Discounts.html" target="_blank">Click here...</a></li>
+	</ul>
+</div>
+<div class="result-grid" id="ForwardResults">
+<div class="service-info-bg">
+<div class="row">
+        <div class="col1 s-info-col1">
+			<div>
+			  <span>Service No.</span>
+			</div> 
+        </div>
+        <div class="col2 s-info-col2">
+		<p><h3>DepartureTime</h3>
+		<span>&#8594;</span>
+		<h3>ArrivalTime</h3></p>
+	    <p> 24 hrs Format</p>
+        </div>
+        <div class="col3 s-info-col3">
+		<div class="service-type-info-col3">Service Type</div>		
+		<div class="s-info-col3-left col3-left">
+		  <span>Service Origin</span>
+		</div>
+		<div class="s-info-col3-mid col3-mid">
+		 <span class="via-arrow">&#8594;</span>
+		</div>
+		<div class="s-info-col3-right col3-right">
+		  <span>Service Destination</span>
+		</div>
+        </div>
+		<div class="col4 s-info-col4">
+		<span>Available Seats</span>
+        </div>
+     	 <div class="col5 s-info-col5">
+		<span>Fare</span>
+		</div>
+</div>
+	
+	<div class="noSrvcs" id="noRecordsFound">
+			<div class="sadFaceImg">
+				<img src="/oprs-web/_assets/images/new/oops_banner.png">
+			</div>
+		</div>
+		</div>
+
+
+<script type="text/javascript">
+
+	
+		enableSelectBoxes("");
+		setTotalSeatsDetails('fw');
+		var opf = 0;
+		var btf = 0;
+		var bpf = 0;
+		var dpf = 0; 
+		var posVal = "";
+	
+	
+	var reqListType = "Forward";
+	// hidediv('ReturnAvailableServicesDiv');
+</script>
+
+<script type="text/javascript">
+var mouse_is_inside = false;
+(function($){
+   $.fn.jSort = function(options){
+	var options = $.extend({
+		sort_by: 'p',
+		item: 'div',
+		order: 'asc', //desc
+		is_num: false,
+		sort_by_attr: false,
+		attr_name: ''
+	},options);
+
+	return this.each(function() {            
+		var hndl = this;
+		var titles = [];
+		var i = 0;	
+		//init titles
+		$(this).find(options.item).each(function(){
+			var txt;
+			var sort_by = $(this).find(options.sort_by);
+			
+			if(options.sort_by_attr){
+				txt = sort_by.attr(options.attr_name).toLowerCase();	
+			}
+			else{
+				txt = sort_by.text().toLowerCase();	
+			}
+						
+			titles.push([txt, i]);
+			
+			$(this).attr("rel", "sort" + i);			
+			i++;
+		});
+		
+		this.sortNum = function(a, b){			
+			return eval(a[0] -  b[0]);
+		};
+		
+		this.sortABC = function(a, b){			
+			return a[0] > b[0] ? 1 : -1;
+		};
+		
+		if(options.is_num){
+			titles.sort(hndl.sortNum);
+		}
+		else{
+			titles.sort(hndl.sortABC);
+		}	
+		
+		if(options.order == "desc"){
+			if(options.is_num){
+				titles.reverse(hndl.sortNum);
+			}
+			else{				
+				titles.reverse(hndl.sortABC);
+			}				
+		}
+		
+		for (var t=0; t < titles.length; t++){
+			var el = $(hndl).find(options.item + "[rel='sort" + titles[t][1] + "']");
+			$(hndl).append(el);
+		}
+		
+	});    
+   };
+})(jQuery);
+
+	
+	
+
+$(document).ready(function() {
+	var posVal = (reqListType == "Return") ?  "2" : "";
+	var resultDivId = reqListType+  "Results";  
+	var rSetId = 'div.rSet' 
+	rSetId = rSetId + reqListType;
+	
+		/* Depart and Arrival Time sort */
+		$("#Start_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'asc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'asc'
+			});
+					});
+		
+		$("#Start_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'desc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'desc'
+			});
+					});
+		$("#Arive_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'asc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'asc'
+			});
+					});
+		
+		$("#Arive_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'desc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'desc'
+			});
+					});
+
+		/* Available seats sort starts HERE */
+		// Price order
+		$("#Avail_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+			
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+					});
+		
+		$("#Avail_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+					});
+					
+
+					
+		/* Depart and Arrival Time sort ENDS HERE */
+		// Price order
+		$("#Rate_asc_btn" + posVal).click(function(){
+			
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+			
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+					});
+		
+		$("#Rate_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+					});
+					
+					
+$("#ddOpen5").click(function( event ) {
+  $("#ForwardAvailableServicesDiv #ddlist5").toggle();
+	event.stopPropagation();
+  $("#ForwardAvailableServicesDiv .dropdown_list").css("display","block");
+  //$(this).toggleClass( "icox" );
+});
+
+$("#ddOpen52").click(function( event ) {
+  $("#ReturnAvailableServicesDiv #ddlist52").toggle();
+	event.stopPropagation();
+  $("#ReturnAvailableServicesDiv .dropdown_list").css("display","block");
+  //$(this).toggleClass( "icox" );
+});
+
+//DIV SORTING END
+ 
+});
+
+
+$(document).ready(function() {
+	 $('.selectBox').hover(function(){
+		mouse_is_inside=true;
+	}, function(){
+		mouse_is_inside=false;
+	});
+	$("html").click(function () {
+		if(! mouse_is_inside){ $('div.selectOptions').css('display','none');
+			$(".p1").show();
+			$(".p2").hide();
+			$("#ddlist5").hide();
+			
+			if($("#ddlist52")) {
+				$("#ddlist52").hide();
+			}
+			 //$("#ddOpen5").removeClass("icox");
+		}
+	});
+});
+
+</script>
+<script type="text/javascript">
+$(function() {
+var offsetPixels = 140; // change with your sidebar height
+
+/*
+$(window).scroll(function() {
+if ($(window).scrollTop() > offsetPixels) {
+	$(".Forwardfilters").css({
+	"position": "fixed",
+	"top": "-21px"
+	});
+} else {
+	$(".Forwardfilters").css({
+	"position": "relative",
+	"top": "0"
+	
+	});
+}
+});
+*/
+
+});
+</script>
+<input type="hidden" name="fwsk" value="" id="skForward"><input type="hidden" name="retsk" value="" id="skReturn"><input type="hidden" name="forwardServiceId" value="" id="ForwardServiceId"><input type="hidden" name="fwDepartTime" value="" id="ForwardJourneyTime_1"><input type="hidden" name="fwArrivalTime" value="" id="ForwardJourneyTime_2"><input type="hidden" name="fwDepartureDay" value="0" id="ForwardDepartureDay"><input type="hidden" name="fwArrivalDay" value="0" id="ForwardArrivalDay"><input type="hidden" name="fwPlatformNo" value="" id="platformNoForward"><input type="hidden" name="fwStationId" value="" id="stationIdForward"><input type="hidden" name="fwDepotId" value="" id="depotIdForward"><input type="hidden" name="returnServiceId" value="" id="ReturnServiceId"><input type="hidden" name="retDepartTime" value="" id="ReturnJourneyTime_1"><input type="hidden" name="retArrivalTime" value="" id="ReturnJourneyTime_2"><input type="hidden" name="retDepartureDay" value="0" id="ReturnDepartureDay"><input type="hidden" name="retArrivalDay" value="0" id="ReturnArrivalDay"><input type="hidden" name="retArrivalDay" value="0" id="ReturnArrivalDay"><input type="hidden" name="retPlatformNo" value="" id="platformNoReturn"><input type="hidden" name="retStationId" value="" id="stationIdReturn"><input type="hidden" name="retDepotId" value="" id="depotIdReturn">

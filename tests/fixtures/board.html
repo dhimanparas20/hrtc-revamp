@@ -1,0 +1,31 @@
+<div id="ForwardBoardPtsDiv" class="b-d-point">
+    Boarding Point
+    <select name="onwardBoardId" id="ForwardBoardId"  class="b-d-point-select" onchange="hidediv('ShowLayoutDiv');">
+    	<option value="1497338854193">
+					SHIMLA ISBT TUTIKANDI - 08:30</option>
+			</select>
+	
+    Dropping Point
+    <select name="onwardDroppingId" id="ForwardDroppingId"  class="b-d-point-select" onchange="hidediv('ShowLayoutDiv');">
+    	<option value="1497516974425">
+					DELHI ISBT KASHMIRI GATE - 17:30</option>
+			</select>
+      
+	    Concession
+	    <select name="concessionId" onchange="hidediv('ShowLayoutDiv');validateSeniorSitizenCon();" id="concessionId" class="b-d-point-select"><option value="1497426580337">No Discount</option>
+<option value="1497426792080">Smart Card</option></select><input type="button"  name="OnwardLayoutBtn" id="fwLtBtn" 
+					 	value="Show layout"
+						class="b-d-point-btn"
+						onclick="displayLayoutDiv('Forward');" />
+						
+</div>
+
+<div id="ShowLayoutDiv">
+</div>
+<div id="BookingConcessionDivID">
+	<input type="hidden" name="maxPassengerAllowed" value="0" id="maxPassengerAllowed"><input type="hidden" id="paxConcessionAllowed" value="false"/>
+</div>
+<script type="text/javascript">
+	if(document.getElementById("ForwardBoardId") != null)
+		document.getElementById("ForwardBoardId").focus();
+</script>

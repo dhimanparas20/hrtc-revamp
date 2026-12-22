@@ -1,0 +1,2154 @@
+<put name="showErrors" value="true"/>
+		<put name="showMsgs" value="false"/>
+	<input type="hidden" name="txtJourneyDate" value="05/01/2027" id="txtJourneyDate"><input type="hidden" name="Forward" id="Forward"/>
+<div class="Forwardfilters">
+	<div class="tcktfl FilterDivst" id="filterByDiv">
+<div class="wrap">
+	<div class="filters">
+	<div class="filterby clearfix">
+		<p class="filertitle">Filter by (Onward)</p>
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="BtFid">
+				Bus Type</span>
+			<span class="selectArrow">
+			<span class="p1" style="display: inline;">
+				<div class="arrowDownCs"></div>
+			</span>
+			<span style="display: none;" class="p2">X</span></span>
+			<div class="selectOptions" style="display: none;">
+				<ul>
+					<span class="Clear" value="Bus Type">
+						<a href="javascript:void(0);" onclick="javascript: delFil('Bustypes','ClearAll','')" class="noClr">Clear All</a>
+					</span>
+					
+					<li>
+							<label class="selectOption" value="201">
+								<input class="FilSearch" position="" name="NON A/C" title="Bustypes" type="checkbox" value="201" id="Bustypes201">
+								<span>
+									NON A/C</span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="1786804045654">
+								<input class="FilSearch" position="" name="Electric Bus " title="Bustypes" type="checkbox" value="1786804045654" id="Bustypes1786804045654">
+								<span>
+									Electric Bus </span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="202">
+								<input class="FilSearch" position="" name="AC SEATER" title="Bustypes" type="checkbox" value="202" id="Bustypes202">
+								<span>
+									AC SEATER</span>
+							</label>
+						</li>
+					<li>
+							<label class="selectOption" value="205">
+								<input class="FilSearch" position="" name="A/C SLEEPER" title="Bustypes" type="checkbox" value="205" id="Bustypes205">
+								<span>
+									A/C SLEEPER</span>
+							</label>
+						</li>
+					</ul>
+			</div>
+		</div>
+	</div>
+
+		
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="BpFid">Boarding Points</span>
+			<span class="selectArrow">
+			<span class="p1" style="display: inline;">
+				<div class="arrowDownCs"></div>
+			</span>
+			<span style="display: none;" class="p2">X</span>
+			</span>
+			<div class="selectOptions" style="display: none;">
+				<ul>
+					<span class="Clear" value="Boarding Points">
+						<a href="javascript:void(0);" onclick="javascript: delFil('BoardingPoint','ClearAll','')" class="noClr">
+							Clear All</a>
+					</span>
+					<li>
+						<label class="selectOption" value="21206">
+							<input class="FilSearch" position="" name="SHIMLA ISBT TUTIKANDI" title="BoardingPoint" type="checkbox" 
+								value="21206" 
+								id="BoardingPoint21206"><span>SHIMLA ISBT TUTIKANDI</span>
+						</label>
+					</li>
+					</ul>
+			</div>
+		</div>
+	</div>
+		
+	<div class="dropdown_custom_wrap">
+		<div class="selectBox selectBoxs">
+			<span class="selected" id="DpFid">Dropping Points</span>
+			<span class="selectArrow">
+			<span class="p1"><div class="arrowDownCs"></div></span>
+			<span style="display: none" class="p2">X</span></span>
+			<div class="selectOptions">
+				<ul>
+					<span class="Clear" value="Dropping Points"><a href="javascript:void(0);" onclick="javascript: delFil('DroppingPoint','ClearAll', '')" class="noClr">Clear All</a></span>
+					<li>
+						<label class="selectOption" value="6160" position="">
+							<input class="FilSearch" position="" name="DELHI ISBT KASHMIRI GATE" title="DroppingPoint" type="checkbox" 
+								value="6160" position="" id="DroppingPoint6160">
+							<span>DELHI ISBT KASHMIRI GATE</span>
+						</label>
+					</li>
+					</ul>
+			</div>
+		</div>
+	</div>
+</div>
+
+	<div class="sortby">
+		<p class="filertitle">Sort by</p>
+		<div class="dropdown_custom_wrap">
+			<div class="dropdown_custom" id="ddOpen5">
+				Departure 00-24
+			</div>
+			<ul class="dropdown_list" id="ddlist5" style="display: none;">
+				<li  title="Availability Desc" id="Avail_asc_btn">
+					<label>
+						Availability High-Low</label>
+				</li>
+					
+				<li title="Availability Asc" id="Avail_desc_btn">
+					<label>
+						Availability Low-High</label>
+				</li>
+				
+				
+				
+				<li  title="Fare High-Low" id="Rate_asc_btn">
+					<label>
+						Fare High-Low</label>
+				</li>
+					
+				<li title="Fare Low-High" id="Rate_desc_btn">
+					<label>
+						Fare Low-High</label>
+				</li>
+				
+				<li  title="Departure 00-24" id="Start_asc_btn">
+					<label>Departure time (morning to evening)</label>
+				</li>
+				<li title="Departure 24-00" id="Start_desc_btn">
+					<label>Departure time (evening to morning)</label>
+				</li>
+				</ul>
+		</div>
+	</div>
+	</div>
+</div>
+</div>
+
+</div>
+
+
+<div class="ForwardactiveFiltersCS" id="ForwardActvFiltId">
+	<div id="ACTIVEFILTERS" class="hideClasTxt">
+			<p class="fl1">Active Filters: </p>
+		</div>
+	</div>
+  
+
+<input type="hidden" name="fwTotalServices" id="fwTotalServices" value="19"/>
+	<input type="hidden" name="fwTotalSeats" id="fwTotalSeats" value="657"/>
+	<input type="hidden" name="fwTotalDisplaySeats" id="fwTotalDisplaySeats" value="657"/>
+	<input type="hidden" name="fwTotalDisplayServices" id="fwTotalDisplayServices" value="19"/>
+<div style="padding-bottom: 10px; margin-top: -10px !important;">
+	<ul>
+		<li style="list-style: none;">10 % Discount can be availed in all types of buses by using Smart Card. Terms and Conditions apply. <a href="https://www.hrtchp.com/hrtc_info/Discounts.html" target="_blank">Click here...</a></li>
+ 		<li style="list-style: none;">30 % Discount can be availed  in all types of buses except AC buses by using Samman Card. Terms and Conditions apply. <a href="https://www.hrtchp.com/hrtc_info/Discounts.html" target="_blank">Click here...</a></li>
+	</ul>
+</div>
+<div class="result-grid" id="ForwardResults">
+<div class="service-info-bg">
+<div class="row">
+        <div class="col1 s-info-col1">
+			<div>
+			  <span>Service No.</span>
+			</div> 
+        </div>
+        <div class="col2 s-info-col2">
+		<p><h3>DepartureTime</h3>
+		<span>&#8594;</span>
+		<h3>ArrivalTime</h3></p>
+	    <p> 24 hrs Format</p>
+        </div>
+        <div class="col3 s-info-col3">
+		<div class="service-type-info-col3">Service Type</div>		
+		<div class="s-info-col3-left col3-left">
+		  <span>Service Origin</span>
+		</div>
+		<div class="s-info-col3-mid col3-mid">
+		 <span class="via-arrow">&#8594;</span>
+		</div>
+		<div class="s-info-col3-right col3-right">
+		  <span>Service Destination</span>
+		</div>
+        </div>
+		<div class="col4 s-info-col4">
+		<span>Available Seats</span>
+        </div>
+     	 <div class="col5 s-info-col5">
+		<span>Fare</span>
+		</div>
+</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="33"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498848557908'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">1</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward0'>08:30</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward0'>17:30</span>
+			
+            <p> Duration: 09:00  hrs</p>
+            <div id='bTxtDv_Forward0' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>08:30</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward0' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>17:30</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				HIMACHAL BHAWAN DELHI</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="33">
+				33 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="33">
+				33Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward0" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1712735634424'
+							, '1498848557908'
+							, '1498848557912'
+							, '1497338854193'
+							, 'Forward'
+							, '0'
+							, '08:30'
+							, '17:30'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward0">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="33"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498848703778'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">2</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward1'>11:15</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward1'>20:45</span>
+			
+            <p> Duration: 09:30  hrs</p>
+            <div id='bTxtDv_Forward1' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>11:15</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward1' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>20:45</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				HIMACHAL BHAWAN DELHI</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="33">
+				33 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="33">
+				33Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward1" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1712735699920'
+							, '1498848703778'
+							, '1498848703853'
+							, '1497338854193'
+							, 'Forward'
+							, '1'
+							, '11:15'
+							, '20:45'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward1">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="27"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849081713'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">24</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward2'>13:45</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward2'>21:45</span>
+			
+            <p> Duration: 08:00  hrs</p>
+            <div id='bTxtDv_Forward2' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>13:45</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward2' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>21:45</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: SOLAN_KALKA BYPASS_OLD PANCHKULA_FLYOVER ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="27">
+				27 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="27">
+				27Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1165">
+							<span style="text-align: right;">&#x20b9; 1,165</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward2" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339131511'
+							, '1498849081713'
+							, '1498849081773'
+							, '1497338854193'
+							, 'Forward'
+							, '2'
+							, '13:45'
+							, '21:45'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward2">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="34"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849267535'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">74</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward3'>20:00</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward3'>05:00</span>
+			
+            <p> Duration: 09:00  hrs</p>
+            <div id='bTxtDv_Forward3' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>20:00</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward3' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>05:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI AIRPORT</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward3" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1710956113504'
+							, '1498849267535'
+							, '1498849267595'
+							, '1497338854193'
+							, 'Forward'
+							, '3'
+							, '20:00'
+							, '05:00'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward3">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="34"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498848754977'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">3</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward4'>21:00</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward4'>06:00</span>
+			
+            <p> Duration: 09:00  hrs</p>
+            <div id='bTxtDv_Forward4' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>21:00</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward4' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				HIMACHAL BHAWAN DELHI</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward4" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1712394234968'
+							, '1498848754977'
+							, '1498848755045'
+							, '1497338854193'
+							, 'Forward'
+							, '4'
+							, '21:00'
+							, '06:00'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward4">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="34"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849042091'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">19</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward5'>21:30</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward5'>06:00</span>
+			
+            <p> Duration: 08:30  hrs</p>
+            <div id='bTxtDv_Forward5' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>21:30</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward5' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward5" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339129478'
+							, '1498849042091'
+							, '1498849042154'
+							, '1497338854193'
+							, 'Forward'
+							, '5'
+							, '21:30'
+							, '06:00'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward5">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="34"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849119208'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">35</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward6'>22:00</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward6'>06:15</span>
+			
+            <p> Duration: 08:15  hrs</p>
+            <div id='bTxtDv_Forward6' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>22:00</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward6' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:15</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				ROHRU</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				HIMACHAL BHAWAN DELHI</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward6" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1629992071479'
+							, '1498849119208'
+							, '1498849119269'
+							, '1497344793746'
+							, 'Forward'
+							, '6'
+							, '22:00'
+							, '06:15'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward6">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="34"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1627898031423'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">92</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward7'>22:30</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward7'>07:20</span>
+			
+            <p> Duration: 08:50  hrs</p>
+            <div id='bTxtDv_Forward7' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>22:30</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward7' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>07:20</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMSUTA AC VOLVO 2X2<p style="float: right;">
+				Depot: DW TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				RAMPUR</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: KALKA BYPASS_PANCHKULA_CHANDIGARH_ZIRAKPUR</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="34">
+				34Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="1191">
+							<span style="text-align: right;">&#x20b9; 1,191</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward7" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1732191197775'
+							, '1627898031423'
+							, '1627898031427'
+							, '1497344815167'
+							, 'Forward'
+							, '7'
+							, '22:30'
+							, '07:20'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward7">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="41"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849621999'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">104</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward8'>18:20</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward8'>04:20</span>
+			
+            <p> Duration: 10:00  hrs</p>
+            <div id='bTxtDv_Forward8' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>18:20</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward8' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>04:20</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMDHARA 3X2 AC<p style="float: right;">
+				Depot: SOLAN</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="41">
+				41 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="41">
+				41Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="727">
+							<span style="text-align: right;">&#x20b9; 727</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward8" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339151149'
+							, '1498849621999'
+							, '1498849622060'
+							, '1497338854193'
+							, 'Forward'
+							, '8'
+							, '18:20'
+							, '04:20'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward8">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="42"  tup=""  bt="202">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498850417450'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">108</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward9'>21:20</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward9'>06:52</span>
+			
+            <p> Duration: 09:32  hrs</p>
+            <div id='bTxtDv_Forward9' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>21:20</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward9' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:52</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			HIMDHARA 3X2 AC<p style="float: right;">
+				Depot: TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="42">
+				42 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="42">
+				42Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="738">
+							<span style="text-align: right;">&#x20b9; 738</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward9" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339158809'
+							, '1498850417450'
+							, '1498850417511'
+							, '1497338854193'
+							, 'Forward'
+							, '9'
+							, '21:20'
+							, '06:52'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward9">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849307740'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">101</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward10'>06:12</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward10'>17:00</span>
+			
+            <p> Duration: 10:48  hrs</p>
+            <div id='bTxtDv_Forward10' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>06:12</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward10' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>17:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: SHIMLA RURAL</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward10" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339143398'
+							, '1498849307740'
+							, '1498849307800'
+							, '1497338854193'
+							, 'Forward'
+							, '10'
+							, '06:12'
+							, '17:00'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward10">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="36"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1521278849881'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">128</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward11'>10:18</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward11'>20:00</span>
+			
+            <p> Duration: 09:42  hrs</p>
+            <div id='bTxtDv_Forward11' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>10:18</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward11' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>20:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="36">
+				36 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="36">
+				36Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward11" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1521278849885'
+							, '1521278849881'
+							, '1521278849884'
+							, '1497338854193'
+							, 'Forward'
+							, '11'
+							, '10:18'
+							, '20:00'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward11">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849374244'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">102</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward12'>11:18</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward12'>20:30</span>
+			
+            <p> Duration: 09:12  hrs</p>
+            <div id='bTxtDv_Forward12' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>11:18</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward12' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>20:30</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: SOLAN</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward12" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339145735'
+							, '1498849374244'
+							, '1498849374304'
+							, '1497338854193'
+							, 'Forward'
+							, '12'
+							, '11:18'
+							, '20:30'
+							, '0');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward12">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498849459252'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">103</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward13'>17:18</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward13'>02:15</span>
+			
+            <p> Duration: 08:57  hrs</p>
+            <div id='bTxtDv_Forward13' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>17:18</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward13' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>02:15</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: SHIMLA RURAL</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward13" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339147939'
+							, '1498849459252'
+							, '1498849459313'
+							, '1497338854193'
+							, 'Forward'
+							, '13'
+							, '17:18'
+							, '02:15'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward13">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498851056293'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">188</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward14'>19:10</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward14'>04:57</span>
+			
+            <p> Duration: 09:47  hrs</p>
+            <div id='bTxtDv_Forward14' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>19:10</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward14' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>04:57</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: TARADEVI</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward14" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339172257'
+							, '1498851056293'
+							, '1498851056358'
+							, '1497338854193'
+							, 'Forward'
+							, '14'
+							, '19:10'
+							, '04:57'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward14">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1500035638923'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">1712</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward15'>21:30</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward15'>06:00</span>
+			
+            <p> Duration: 08:30  hrs</p>
+            <div id='bTxtDv_Forward15' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>21:30</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward15' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:00</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: ROHRU</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				CHIRGAON</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward15" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339720913'
+							, '1500035638923'
+							, '1500035638927'
+							, '1500527747537'
+							, 'Forward'
+							, '15'
+							, '21:30'
+							, '06:00'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward15">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="37"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498850747617'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">130</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward16'>21:45</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward16'>06:15</span>
+			
+            <p> Duration: 08:30  hrs</p>
+            <div id='bTxtDv_Forward16' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>21:45</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward16' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:15</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: SOLAN</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				SHIMLA ISBT TUTIKANDI</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="37">
+				37Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward16" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1580339162849'
+							, '1498850747617'
+							, '1498850747678'
+							, '1497338854193'
+							, 'Forward'
+							, '16'
+							, '21:45'
+							, '06:15'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward16">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="26"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1648633839477'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">179</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward17'>22:00</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward17'>06:30</span>
+			
+            <p> Duration: 08:30  hrs</p>
+            <div id='bTxtDv_Forward17' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>22:00</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward17' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:30</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: REC PEO</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				RECONGPEO</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	<span class="viaTxt">Via: RAMPUR-SHIMLA-SOLAN-CHD-AMBALA</span>
+			</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="26">
+				26 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="26">
+				26Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward17" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1648633839481'
+							, '1648633839477'
+							, '1648633839480'
+							, '1497344147203'
+							, 'Forward'
+							, '17'
+							, '22:00'
+							, '06:30'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward17">
+		</div>
+	</div>
+	
+	<div class="rSetForward" brdp="21206" drpp="6160" stcount="27"  tup=""  bt="201">
+	
+	<div class="row" style="display:flex;">
+        <div class="col1">
+			<div class="srvceNO" >
+				<a href="#" class="srvceNO" onclick="popUpWin('/oprs-web/track/services/details.do?id='+'1498850983678'+ '&txtEffectiveDate='+ document.getElementById('txtJourneyDate').value)">136</a> 
+			</div> 
+			
+			</div>
+		
+        <div class="col2">
+			<span class="StrtTm" id='bPtsDiv_Forward18'>22:30</span>
+						
+			&#8594; <span class="ArvTm" id='aPtsDiv_Forward18'>06:30</span>
+			
+            <p> Duration: 08:00  hrs</p>
+            <div id='bTxtDv_Forward18' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader">Boarding Points</span><ul><li>22:30</li><li>SHIMLA ISBT TUTIKANDI</li></ul></div></div>
+            
+            <div id='aTxtDv_Forward18' class="hideClasTxt"><div class="abPtsLiCs"><span class="abPtsHeader"> Arrival Points</span><ul><li>06:30</li><li>DELHI ISBT KASHMIRI GATE</li></ul></div></div>
+            
+        </div>
+        
+		<div class="col3">
+		<div class="bustype">
+			ORDINARY<p style="float: right;">
+				Depot: KARSOG</p>
+		</div>
+				
+        <div class="col3-left">
+           	<span>
+				KARSOG</span>
+	    </div>
+        <div class="col3-mid">
+         	<span class="via-arrow">&#8594;</span>
+		 	</div>
+		<div class="col3-right">
+				<span>
+				DELHI ISBT KASHMIRI GATE</span>
+				
+				</div>
+		<div class="via-roots">
+		 	</div>
+       </div>
+	   
+        <div class="col4">
+			<span class="availCs" availCs="27">
+				27 Seats
+				</span>
+			</div>
+        <!--     
+        <div class="col4">
+			<span class="availCs" availCs="27">
+				27Seats
+			</span>
+        </div>				
+        -->
+        <div class="col5">
+				<span class=""> 
+						<span class="TickRate" TickRate="582">
+							<span style="text-align: right;">&#x20b9; 582</span>
+						</span>
+					</span>
+				<input type="hidden" name="rtDepartuteTime" value="" id="rtDepartuteTime">
+			<input type="hidden" name="fwArrivalTime" value="" id="fwArrivalTime">
+			<input type="hidden" name="arrivalDay" value="" id="arrivalDay">
+			<input type="button"  name="SrvcSelectBtnForward" id="SrvcSelectBtnForward18" 
+					 	value="Select Seats"
+						class="btnSelectLO"
+						style="float: right;"
+						onclick="ajaxShowBoardingPoints('1746711993043'
+							, '1498850983678'
+							, '1498850983738'
+							, '1497364575174'
+							, 'Forward'
+							, '18'
+							, '22:30'
+							, '06:30'
+							, '1');"
+						/>
+					</div>
+      
+	  </div>
+		<div id="LayoutForward18">
+		</div>
+	</div>
+	
+	</div>
+
+
+<script type="text/javascript">
+
+	
+		enableSelectBoxes("");
+		setTotalSeatsDetails('fw');
+		var opf = 0;
+		var btf = 0;
+		var bpf = 0;
+		var dpf = 0; 
+		var posVal = "";
+	
+	
+	var reqListType = "Forward";
+	// hidediv('ReturnAvailableServicesDiv');
+</script>
+
+<script type="text/javascript">
+var mouse_is_inside = false;
+(function($){
+   $.fn.jSort = function(options){
+	var options = $.extend({
+		sort_by: 'p',
+		item: 'div',
+		order: 'asc', //desc
+		is_num: false,
+		sort_by_attr: false,
+		attr_name: ''
+	},options);
+
+	return this.each(function() {            
+		var hndl = this;
+		var titles = [];
+		var i = 0;	
+		//init titles
+		$(this).find(options.item).each(function(){
+			var txt;
+			var sort_by = $(this).find(options.sort_by);
+			
+			if(options.sort_by_attr){
+				txt = sort_by.attr(options.attr_name).toLowerCase();	
+			}
+			else{
+				txt = sort_by.text().toLowerCase();	
+			}
+						
+			titles.push([txt, i]);
+			
+			$(this).attr("rel", "sort" + i);			
+			i++;
+		});
+		
+		this.sortNum = function(a, b){			
+			return eval(a[0] -  b[0]);
+		};
+		
+		this.sortABC = function(a, b){			
+			return a[0] > b[0] ? 1 : -1;
+		};
+		
+		if(options.is_num){
+			titles.sort(hndl.sortNum);
+		}
+		else{
+			titles.sort(hndl.sortABC);
+		}	
+		
+		if(options.order == "desc"){
+			if(options.is_num){
+				titles.reverse(hndl.sortNum);
+			}
+			else{				
+				titles.reverse(hndl.sortABC);
+			}				
+		}
+		
+		for (var t=0; t < titles.length; t++){
+			var el = $(hndl).find(options.item + "[rel='sort" + titles[t][1] + "']");
+			$(hndl).append(el);
+		}
+		
+	});    
+   };
+})(jQuery);
+
+	
+	
+
+$(document).ready(function() {
+	var posVal = (reqListType == "Return") ?  "2" : "";
+	var resultDivId = reqListType+  "Results";  
+	var rSetId = 'div.rSet' 
+	rSetId = rSetId + reqListType;
+	
+		/* Depart and Arrival Time sort */
+		$("#Start_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'asc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'asc'
+			});
+					});
+		
+		$("#Start_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'desc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.StrtTm',
+				item: rSetId,
+				order: 'desc'
+			});
+					});
+		$("#Arive_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'asc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'asc'
+			});
+					});
+		
+		$("#Arive_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'desc'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col2 span.ArvTm',
+				item: rSetId,
+				order: 'desc'
+			});
+					});
+
+		/* Available seats sort starts HERE */
+		// Price order
+		$("#Avail_asc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+			
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+					});
+		
+		$("#Avail_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col4 span.availCs',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'availCs'
+			});
+					});
+					
+
+					
+		/* Depart and Arrival Time sort ENDS HERE */
+		// Price order
+		$("#Rate_asc_btn" + posVal).click(function(){
+			
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+			
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'desc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+					});
+		
+		$("#Rate_desc_btn" + posVal).click(function(){
+			$("#ddOpen5" + posVal).text($(this).attr("title"));
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+			$("#" + resultDivId).jSort({
+				sort_by: 'div.col5 span.TickRate',
+				item: rSetId,
+				order: 'asc',
+				is_num: true,
+				sort_by_attr: true,
+				attr_name: 'TickRate'
+			});
+					});
+					
+					
+$("#ddOpen5").click(function( event ) {
+  $("#ForwardAvailableServicesDiv #ddlist5").toggle();
+	event.stopPropagation();
+  $("#ForwardAvailableServicesDiv .dropdown_list").css("display","block");
+  //$(this).toggleClass( "icox" );
+});
+
+$("#ddOpen52").click(function( event ) {
+  $("#ReturnAvailableServicesDiv #ddlist52").toggle();
+	event.stopPropagation();
+  $("#ReturnAvailableServicesDiv .dropdown_list").css("display","block");
+  //$(this).toggleClass( "icox" );
+});
+
+//DIV SORTING END
+ 
+});
+
+
+$(document).ready(function() {
+	 $('.selectBox').hover(function(){
+		mouse_is_inside=true;
+	}, function(){
+		mouse_is_inside=false;
+	});
+	$("html").click(function () {
+		if(! mouse_is_inside){ $('div.selectOptions').css('display','none');
+			$(".p1").show();
+			$(".p2").hide();
+			$("#ddlist5").hide();
+			
+			if($("#ddlist52")) {
+				$("#ddlist52").hide();
+			}
+			 //$("#ddOpen5").removeClass("icox");
+		}
+	});
+});
+
+</script>
+<script type="text/javascript">
+$(function() {
+var offsetPixels = 140; // change with your sidebar height
+
+/*
+$(window).scroll(function() {
+if ($(window).scrollTop() > offsetPixels) {
+	$(".Forwardfilters").css({
+	"position": "fixed",
+	"top": "-21px"
+	});
+} else {
+	$(".Forwardfilters").css({
+	"position": "relative",
+	"top": "0"
+	
+	});
+}
+});
+*/
+
+});
+</script>
+<input type="hidden" name="fwsk" value="" id="skForward"><input type="hidden" name="retsk" value="" id="skReturn"><input type="hidden" name="forwardServiceId" value="" id="ForwardServiceId"><input type="hidden" name="fwDepartTime" value="" id="ForwardJourneyTime_1"><input type="hidden" name="fwArrivalTime" value="" id="ForwardJourneyTime_2"><input type="hidden" name="fwDepartureDay" value="0" id="ForwardDepartureDay"><input type="hidden" name="fwArrivalDay" value="0" id="ForwardArrivalDay"><input type="hidden" name="fwPlatformNo" value="" id="platformNoForward"><input type="hidden" name="fwStationId" value="" id="stationIdForward"><input type="hidden" name="fwDepotId" value="" id="depotIdForward"><input type="hidden" name="returnServiceId" value="" id="ReturnServiceId"><input type="hidden" name="retDepartTime" value="" id="ReturnJourneyTime_1"><input type="hidden" name="retArrivalTime" value="" id="ReturnJourneyTime_2"><input type="hidden" name="retDepartureDay" value="0" id="ReturnDepartureDay"><input type="hidden" name="retArrivalDay" value="0" id="ReturnArrivalDay"><input type="hidden" name="retArrivalDay" value="0" id="ReturnArrivalDay"><input type="hidden" name="retPlatformNo" value="" id="platformNoReturn"><input type="hidden" name="retStationId" value="" id="stationIdReturn"><input type="hidden" name="retDepotId" value="" id="depotIdReturn">

@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    image: hrtc-revamp
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Leave empty to cache in memory. For the bundled Redis, start with
+      # "--profile redis" and set REDIS_URL=redis://redis:6379 in .env
+      REDIS_URL: ${REDIS_URL:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: redis:8-alpine
+    profiles: [redis]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]

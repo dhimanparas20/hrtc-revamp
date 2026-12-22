@@ -1,0 +1,238 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowLeft, CheckCircle2, ExternalLink, LoaderCircle, X } from "lucide-react";
+import { formatDate } from "@/lib/dates";
+import { rupees } from "@/lib/filters";
+import {
+  buildHandoff, startHandoff, submitHandoff, validateBooking,
+  type BookingErrors, type Contact, type Gender, type Handoff, type Passenger,
+} from "@/lib/hrtc/handoff";
+import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } from "@/lib/hrtc/types";
+import { HRTC_HOME } from "@/lib/hrtc/urls";
+import { useApi } from "@/lib/use-api";
+import { Field } from "./field";
+import { SeatMap } from "./seat-map";
+
+type Step = "seats" | "passengers" | "handoff";
+type Status = "opening" | "sent" | "blocked" | "closed" | "timeout";
+
+interface Props {
+  service: BusService;
+  from: Place;
+  to: Place;
+  date: string;
+  onClose: () => void;
+}
+
+export function SeatSheet({ service, from, to, date, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const [step, setStep] = useState<Step>("seats");
+  const [stops, setStops] = useState<{ boardId?: string; dropId?: string }>({});
+  const [passengers, setPassengers] = useState<Passenger[]>([]);
+  const [contact, setContact] = useState<Contact>({ mobile: "", email: "" });
+  const [errors, setErrors] = useState<BookingErrors>({});
+  const [limit, setLimit] = useState("");
+  const [handoff, setHandoff] = useState<Handoff | null>(null);
+  const [status, setStatus] = useState<Status>("opening");
+
+  const query: SeatQuery = {
+    from: from.id, to: to.id, date, serviceId: service.serviceId,
+    routeId: service.booking!.routeId, categoryId: service.booking!.categoryId,
+    departure: service.departure, arrival: service.arrival, arrivalDay: service.booking!.arrivalDay,
+  };
+  const params = new URLSearchParams({ ...query, arrivalDay: String(query.arrivalDay) });
+  if (stops.boardId) params.set("boardId", stops.boardId);
+  if (stops.dropId) params.set("dropId", stops.dropId);
+  const { data, error, loading, reload } = useApi<SeatResponse>(`/api/seats?${params}`);
+  const total = passengers.reduce((sum, p) => sum + p.fare, 0);
+
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      el?.close();
+      document.documentElement.style.overflow = "";
+    };
+  }, []);
+
+  function go(next: Step) {
+    setStep(next);
+    body.current?.scrollTo({ top: 0 });
+  }
+
+  function toggle(seat: Seat) {
+    const number = seat.number!;
+    if (passengers.some((p) => p.seat === number)) {
+      setLimit("");
+      return setPassengers(passengers.filter((p) => p.seat !== number));
+    }
+    if (passengers.length >= data!.layout.maxPassengers) {
+      return setLimit(`HRTC allows up to ${data!.layout.maxPassengers} seats in one booking.`);
+    }
+    setPassengers([...passengers, { seat: number, fare: seat.fare ?? service.fare, name: "", age: "", gender: "" }]);
+  }
+
+  function changeStop(next: typeof stops) {
+    setStops({ boardId: data?.boardId, dropId: data?.dropId, ...next });
+    setPassengers([]);
+  }
+
+  function open(booking: Handoff) {
+    setStatus("opening");
+    void startHandoff(booking).then(setStatus);
+  }
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const found = validateBooking(passengers, contact);
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    const booking = buildHandoff({ query, fromName: from.name, toName: to.name, seats: data!, passengers, contact });
+    setHandoff(booking);
+    open(booking);
+    go("handoff");
+  }
+
+  const update = (i: number, patch: Partial<Passenger>) =>
+    setPassengers((list) => list.map((p, n) => (n === i ? { ...p, ...patch } : p)));
+
+  return (
+    <dialog ref={dialog} aria-labelledby={titleId} className="sheet" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="flex h-full flex-col">
+        <header className="flex items-center gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
+          {step === "passengers" && (
+            <button type="button" onClick={() => go("seats")} aria-label="Back to seats" className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><ArrowLeft className="size-5" /></button>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="text-lg leading-tight font-bold sm:text-xl">
+              {step === "seats" ? "Choose seats" : step === "passengers" ? "Passenger details" : "Pay on HRTC"}
+            </h2>
+            <p className="truncate text-sm text-muted">{formatDate(date)}, {service.departure}, {service.busType}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><X className="size-5" /></button>
+        </header>
+
+        <div ref={body} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          {step === "seats" && loading && (
+            <div role="status" className="mx-auto max-w-xs"><span className="sr-only">Loading live seats</span><div className="skeleton h-14 rounded-xl" /><div className="skeleton mt-5 h-[28rem] rounded-3xl" /></div>
+          )}
+          {step === "seats" && !loading && (error || !data?.layout.supported) && (
+            <div className="mx-auto max-w-md py-12 text-center" role="alert">
+              <h3 className="text-xl font-bold">Seats are not available here</h3>
+              <p className="mt-2 text-muted">{error ?? "HRTC books this vehicle as a whole, not seat by seat."}</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <button type="button" onClick={reload} className="btn btn-primary">Try again</button>
+                <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="btn raised-sm">Book on HRTC</a>
+              </div>
+            </div>
+          )}
+          {step === "seats" && data?.layout.supported && (
+            <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+              <div className="grid gap-4 md:order-2">
+                <StopSelect label="Board at" stops={data.boarding} value={data.boardId} onChange={(boardId) => changeStop({ boardId })} />
+                <StopSelect label="Get off at" stops={data.dropping} value={data.dropId} onChange={(dropId) => changeStop({ dropId })} />
+                {data.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{data.layout.cancellationNote}</p>}
+                <p className="text-sm text-muted">Fares shown are HRTC&apos;s standard fares. For Smart Card or other concessions, book on HRTC directly.</p>
+              </div>
+              <SeatMap layout={data.layout} selected={passengers.map((p) => p.seat)} onToggle={toggle} />
+            </div>
+          )}
+
+          {step === "passengers" && (
+            <form id="booking" onSubmit={submit} noValidate className="mx-auto grid max-w-2xl gap-5">
+              {passengers.map((p, i) => (
+                <fieldset key={p.seat} className="raised min-w-0 rounded-2xl p-4 sm:p-5">
+                  <legend className="float-left mb-3 w-full font-bold">Seat {p.seat}</legend>
+                  <div className="clear-both grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,0.7fr)_minmax(0,1.2fr)]">
+                    <Field className="col-span-2 sm:col-span-1" label="Full name" name={`name-${i}`} error={errors[`name-${i}`]} value={p.name} onChange={(name) => update(i, { name })} autoComplete={i === 0 ? "name" : "off"} maxLength={50} />
+                    <Field label="Age" name={`age-${i}`} error={errors[`age-${i}`]} value={p.age} onChange={(age) => update(i, { age: age.replace(/\D/g, "") })} inputMode="numeric" maxLength={3} autoComplete="off" />
+                    <label className="min-w-0 text-sm font-bold">
+                      <span className="mb-1.5 block">Gender</span>
+                      <select name={`gender-${i}`} value={p.gender} aria-invalid={Boolean(errors[`gender-${i}`])} onChange={(e) => update(i, { gender: e.target.value as Gender })} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold">
+                        <option value="" className="bg-surface">Select</option>
+                        <option value="female" className="bg-surface">Female</option>
+                        <option value="male" className="bg-surface">Male</option>
+                        <option value="transgender" className="bg-surface">Transgender</option>
+                      </select>
+                      {errors[`gender-${i}`] && <span className="mt-1.5 block text-accent">{errors[`gender-${i}`]}</span>}
+                    </label>
+                  </div>
+                </fieldset>
+              ))}
+              <fieldset className="raised min-w-0 rounded-2xl p-4 sm:p-5">
+                <legend className="float-left mb-3 w-full font-bold">Where HRTC sends the ticket</legend>
+                <div className="clear-both grid gap-4 sm:grid-cols-2">
+                  <Field label="Mobile number" name="mobile" error={errors.mobile} value={contact.mobile} onChange={(v) => setContact((c) => ({ ...c, mobile: v.replace(/\D/g, "") }))} inputMode="numeric" autoComplete="tel-national" maxLength={10} />
+                  <Field label="Email" name="email" type="email" error={errors.email} value={contact.email} onChange={(email) => setContact((c) => ({ ...c, email: email.trim() }))} autoComplete="email" maxLength={150} />
+                </div>
+              </fieldset>
+              {errors.form && <p role="alert" className="font-bold text-accent">{errors.form}</p>}
+              <p className="text-sm text-muted">These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.</p>
+            </form>
+          )}
+
+          {step === "handoff" && handoff && (
+            <div className="mx-auto max-w-lg py-8 text-center" aria-live="polite">
+              {status === "opening" && <LoaderCircle className="mx-auto size-12 animate-spin text-primary" aria-hidden="true" />}
+              {status === "sent" && <CheckCircle2 className="mx-auto size-12 text-primary" aria-hidden="true" />}
+              <h3 className="mt-4 text-2xl font-bold">
+                {{ opening: "Opening HRTC", sent: "Finish in the HRTC tab", blocked: "Your browser blocked the HRTC tab", closed: "The HRTC tab was closed", timeout: "HRTC is taking too long" }[status]}
+              </h3>
+              <p className="mt-2 text-muted">
+                {status === "sent"
+                  ? "Check the details there, then pay. Your seat is confirmed only when HRTC issues the ticket."
+                  : status === "opening" ? "Your seats and passenger details will load in a new tab." : "Nothing has been paid. You can open it again."}
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                {status !== "opening" && status !== "sent" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">Open HRTC</button>}
+                {status === "sent" && <button type="button" onClick={() => submitHandoff(handoff)} className="btn raised-sm">Send details again</button>}
+                {status === "sent" && <Link href="/ticket" className="btn btn-primary">Find my ticket</Link>}
+              </div>
+              {status === "sent" && (
+                <ul className="raised mt-8 grid gap-3 rounded-2xl p-5 text-left text-sm">
+                  <li><b>Session timed out?</b> Use Send details again.</li>
+                  <li><b>Seat already booked?</b> Someone took it first. Close this and choose another.</li>
+                  <li><b>Paid already?</b> Do not send the details again. Find your ticket with its number and your mobile.</li>
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        {step !== "handoff" && (
+          <footer className="glass flex items-center justify-between gap-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+            <div className="min-w-0" aria-live="polite">
+              {limit && step === "seats" ? <p className="text-sm font-bold text-accent">{limit}</p> : (
+                <p className="truncate text-sm font-semibold">{passengers.length ? `Seat ${passengers.map((p) => p.seat).join(", ")}` : "No seat selected"}</p>
+              )}
+              <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">+ HRTC charges</span></p>
+            </div>
+            {step === "seats"
+              ? <button type="button" disabled={!passengers.length || loading} onClick={() => go("passengers")} className="btn btn-primary shrink-0">Continue</button>
+              : <button type="submit" form="booking" className="btn btn-primary shrink-0">Pay on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>}
+          </footer>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+function StopSelect({ label, stops, value, onChange }: { label: string; stops: StopOption[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <label className="block min-w-0 text-sm font-bold">
+      <span className="mb-1.5 block">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold text-ellipsis">
+        {stops.map((s) => <option key={s.id} value={s.id} className="bg-surface">{s.time ? `${s.time}  ${s.name}` : s.name}</option>)}
+      </select>
+    </label>
+  );
+}

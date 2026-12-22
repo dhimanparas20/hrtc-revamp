@@ -1,0 +1,8 @@
+# Hidden files, including local env files and Git data
+.*
+node_modules
+tests
+coverage
+docs
+*.md
+*.tsbuildinfo

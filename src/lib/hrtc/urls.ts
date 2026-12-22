@@ -1,0 +1,21 @@
+import { toHrtcDate } from "../dates";
+import type { SeatQuery } from "./types";
+
+export const HRTC_BASE = "https://online.hrtchp.com/oprs-web";
+export const HRTC_HOME = `${HRTC_BASE}/guest/home.do?h=1`;
+
+/** Opening this URL also starts the HRTC guest session that a booking needs. */
+export function boardingUrl(q: SeatQuery): string {
+  return `${HRTC_BASE}/ajax/forward/layout/boardPoints.do?${new URLSearchParams({
+    ajaxAction: "fw",
+    txtJourneyDate: toHrtcDate(q.date),
+    serviceId: q.serviceId,
+    startPlaceId: q.from,
+    routeCode: q.routeId,
+    endPlaceId: q.to,
+    serviceCategoryId: q.categoryId,
+    rtDepartuteTime: q.departure,
+    fwArrivalTime: q.arrival,
+    arrivalDay: String(q.arrivalDay),
+  })}`;
+}

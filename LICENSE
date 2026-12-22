@@ -1,0 +1,55 @@
+PROPRIETARY SOURCE LICENCE
+Copyright (c) 2026 Paras Dhiman. All rights reserved.
+
+1. Ownership
+   This repository, including its source code, design, documentation and
+   images (the "Work"), belongs to Paras Dhiman (the "Owner"), except for the
+   third-party material described in section 6. The Work is made available for
+   viewing only. It is not open source.
+
+2. What you may do
+   You may view the Work on GitHub. GitHub's Terms of Service also let GitHub
+   users view and fork public repositories through GitHub's own features. This
+   licence grants nothing beyond that.
+
+3. What you may not do without the Owner's prior written permission
+   a. Use, run, host or deploy the Work, in whole or in part, for any personal,
+      educational, commercial or other purpose.
+   b. Copy, modify, translate, adapt or create derivative works from it.
+   c. Publish, distribute, sublicense, sell, rent or lend it.
+   d. Include any part of it in another project, product or service.
+   e. Use it in a dataset or to train, test or improve a machine learning model.
+   f. Remove or change any copyright or licence notice.
+   g. Present the Work, or anything based on it, as your own.
+
+4. Permission
+   Permission is valid only if the Owner gives it in writing and names the
+   person and the use allowed. Request it from https://github.com/dhimanparas20.
+   No reply means no permission. Permission for one use does not cover another.
+
+5. Contributions
+   By submitting a contribution, you confirm that you have the right to submit
+   it, and you grant the Owner a perpetual, worldwide, irrevocable, royalty-free
+   right to use, modify, distribute and relicense it as part of the Work.
+
+6. Third-party material
+   Third-party packages remain under their own licences. HRTC and AbhiBus names,
+   data and page content, including pages saved as test fixtures, belong to
+   their respective owners. This licence claims no rights over them. The Work is
+   not affiliated with or endorsed by HRTC or AbhiBus.
+
+7. Termination
+   Any breach ends all permission immediately. You must then stop using the Work
+   and delete every copy you control.
+
+8. No warranty
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE, ACCURACY AND NON-INFRINGEMENT.
+
+9. Limitation of liability
+   TO THE EXTENT THE LAW ALLOWS, THE OWNER IS NOT LIABLE FOR ANY CLAIM, LOSS OR
+   DAMAGE ARISING FROM THE WORK OR ITS USE, INCLUDING MISSED TRAVEL, INCORRECT
+   FARES OR FAILED BOOKINGS.
+
+All rights not expressly granted are reserved.
