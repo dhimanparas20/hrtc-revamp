@@ -102,7 +102,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://bookhrtc
 - Visitors, searches, booking steps, live activity, alert review, cache tools and system status at `/admin`.
 
 **Interface**
-- A 24-hour and 12-hour switch that changes every time on the site.
+- Times are shown in 12-hour form. A switch changes every time on the site to 24-hour, and the browser remembers the choice.
 - Smart Card and Samman Card concessions, with the discount shown before payment.
 - Today and Tomorrow buttons for the departure date.
 - English and Hindi, with one switch in the header. Stops with a confirmed Hindi spelling are shown and searchable in Hindi.

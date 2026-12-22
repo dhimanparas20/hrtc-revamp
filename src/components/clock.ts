@@ -9,9 +9,9 @@ let chosen: boolean | undefined;
 function is12(): boolean {
   if (chosen === undefined) {
     try {
-      chosen = localStorage.getItem(KEY) === "12";
+      chosen = localStorage.getItem(KEY) !== "24";
     } catch {
-      chosen = false;
+      chosen = true;
     }
   }
   return chosen;
@@ -19,7 +19,7 @@ function is12(): boolean {
 function subscribe(onChange: () => void) {
   const other = (e: StorageEvent) => {
     if (e.key !== KEY) return;
-    chosen = e.newValue === "12";
+    chosen = e.newValue !== "24";
     onChange();
   };
   listeners.add(onChange);
@@ -30,8 +30,8 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** The clock choice. Show times with `time` from useLang, which uses it. */
-export const useClock = () => ({ hour12: useSyncExternalStore(subscribe, is12, () => false) });
+/** The clock choice: 12-hour until someone picks 24-hour, which is remembered in their browser. Show times with `time` from useLang, which uses it. */
+export const useClock = () => ({ hour12: useSyncExternalStore(subscribe, is12, () => true) });
 
 export function setHour12(next: boolean) {
   chosen = next;

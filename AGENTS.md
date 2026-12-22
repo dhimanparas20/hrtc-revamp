@@ -68,7 +68,7 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/lib/feedback/` | Feedback rules (shared with the browser) and storage |
 | `src/lib/routes.ts` | Towns and pairs that have a route page |
 | `src/lib/seo.ts` | Site address, page metadata, questions, structured data |
-| `src/components/clock.ts`, `times.tsx` | The 24-hour and 12-hour choice, and how times are shown |
+| `src/components/clock.ts`, `times.tsx` | The 12-hour (default) and 24-hour choice, and how times are shown |
 | `src/components/language.tsx` | The language switch, `useLang()` and `<T>` |
 | `src/lib/i18n/` | Hindi text (`hindi.ts`), place names (`places.ts`) and the lookup (`translate.ts`) |
 | `src/components/seat-sheet.tsx` | Seats, passengers, summary and handoff steps |
