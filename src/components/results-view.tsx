@@ -9,9 +9,12 @@ import type { BusService, Place, SearchResult } from "@/lib/hrtc/types";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { searchHref, type Trip } from "@/lib/trip";
 import { useApi } from "@/lib/use-api";
+import { arrivalHour } from "@/lib/weather/describe";
+import type { WeatherReport } from "@/lib/weather/types";
 import { BusCard } from "./bus-card";
 import { SearchForm } from "./search-form";
 import { SeatSheet } from "./seat-sheet";
+import { WeatherPanel } from "./weather";
 
 export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
   const router = useRouter();
@@ -21,6 +24,11 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
   const from = isReturn ? trip.to : trip.from;
   const to = isReturn ? trip.from : trip.to;
   const date = isReturn ? trip.returnDate! : trip.date;
+
+  // Separate requests, so slow or missing weather never holds up the buses.
+  const weatherUrl = (place: Place) => `/api/weather?${new URLSearchParams({ place: place.id, date })}`;
+  const fromWeather = useApi<WeatherReport>(weatherUrl(from));
+  const toWeather = useApi<WeatherReport>(weatherUrl(to));
 
   function changeDay(days: number) {
     const next = addDays(date, days);
@@ -70,7 +78,11 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
           <p className="mt-2 text-sm text-muted">Each direction is booked and paid for separately on HRTC.</p>
         </div>
       )}
-      <LegResults key={`${from.id}-${date}`} from={from} to={to} date={date} />
+      <WeatherPanel date={date} stops={[
+        { label: "Leaving from", name: from.name, weather: fromWeather },
+        { label: "Going to", name: to.name, weather: toWeather },
+      ]} />
+      <LegResults key={`${from.id}-${date}`} from={from} to={to} date={date} weather={toWeather.data} />
     </div>
   );
 }
@@ -78,7 +90,7 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
 const chip = (on: boolean) =>
   `min-h-11 shrink-0 rounded-full px-4 text-sm font-bold ${on ? "bg-primary text-on-primary border border-transparent" : "raised-sm"}`;
 
-function LegResults({ from, to, date }: { from: Place; to: Place; date: string }) {
+function LegResults({ from, to, date, weather }: { from: Place; to: Place; date: string; weather?: WeatherReport }) {
   const { data, error, loading, reload } = useApi<SearchResult>(
     `/api/services?${new URLSearchParams({ from: from.id, to: to.id, date })}`,
   );
@@ -136,7 +148,7 @@ function LegResults({ from, to, date }: { from: Place; to: Place; date: string }
       </div>
       {visible.length ? (
         <ul className="grid gap-5">
-          {visible.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} onSelect={() => setSelected(s)} /></li>)}
+          {visible.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} /></li>)}
         </ul>
       ) : (
         <Message title="No buses match these filters" text="Remove a filter to see more departures.">

@@ -19,6 +19,7 @@ The working name in the interface is **Pahadi Bus**.
 - [Configuration](#configuration)
 - [How it works](#how-it-works)
 - [Caching](#caching)
+- [Weather](#weather)
 - [API](#api)
 - [Project structure](#project-structure)
 - [Testing](#testing)
@@ -33,13 +34,17 @@ The working name in the interface is **Pahadi Bus**.
 
 | Home, dark theme | Search results |
 |---|---|
-| ![Home page in dark theme](docs/screenshots/home-dark.jpg) | ![Bus list with filters, fares and seats left](docs/screenshots/results.jpg) |
+| ![Home page in dark theme](docs/screenshots/home-dark.jpg) | ![Weather for both stops above the bus list](docs/screenshots/results.jpg) |
 | **Live seat map** | **Ticket lookup (sample data)** |
 | ![Seat map with one seat selected](docs/screenshots/seats.jpg) | ![Ticket details with sample passenger data](docs/screenshots/ticket.jpg) |
 
-| Home on a phone | Seat map on a phone |
+| Booking summary | |
 |---|---|
-| <img src="docs/screenshots/mobile-home.jpg" alt="Home page on a phone" width="300"> | <img src="docs/screenshots/mobile-seats.jpg" alt="Seat map on a phone" width="300"> |
+| ![Booking summary with sample passenger data](docs/screenshots/summary.jpg) | Journey, passengers and fare to check before HRTC opens. |
+
+| Home on a phone | Seat map on a phone | Summary on a phone |
+|---|---|---|
+| <img src="docs/screenshots/mobile-home.jpg" alt="Home page on a phone" width="260"> | <img src="docs/screenshots/mobile-seats.jpg" alt="Seat map on a phone" width="260"> | <img src="docs/screenshots/mobile-summary.jpg" alt="Booking summary on a phone" width="260"> |
 
 ## Features
 
@@ -49,10 +54,16 @@ The working name in the interface is **Pahadi Bus**.
 - Filters for bus type and departure time. Sorting by departure, fare, duration or seats left.
 - Previous and next day buttons.
 
+**Weather**
+- Forecast for both stops on the travel date: high, low, feels like, rain or snow, wind and sun times.
+- Expected weather at the destination when each bus arrives.
+- Loads separately, so it never delays the bus list.
+
 **Seats and booking**
 - Live seat map showing available, booked and ladies seats.
-- Boarding and drop-off point selection.
+- Boarding and drop-off point selection, with an optional alternate boarding point.
 - Passenger details are checked before anything is sent.
+- A summary of the journey, passengers and fare to check before paying.
 - The booking opens on HRTC's payment page in a new tab.
 
 **After booking**
@@ -131,7 +142,7 @@ HRTC's site returns server-rendered HTML, and no public API was found. The serve
 
 HRTC ties a booking to a session cookie in the visitor's browser, so this server cannot book for them. Instead:
 
-1. **Pay on HRTC** opens a new tab at HRTC's boarding-points URL. HRTC starts a session in that tab.
+1. After the summary, **Pay on HRTC** opens a new tab at HRTC's boarding-points URL. HRTC starts a session in that tab.
 2. The app waits until the tab has reached HRTC. The browser then blocks the app from reading that tab, which is how the app knows.
 3. The app posts the booking form from the visitor's browser into the same tab.
 4. HRTC shows its payment page. Payment, ticket and refunds all happen there.
@@ -154,6 +165,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Destinations | 6 hours | 7 days |
 | Bus lists, fares, seats left | 30 seconds | 1 minute |
 | Bus status by service number | 1 minute | Not served stale |
+| Weather | 1 hour | 3 hours |
 | Seat maps | Never cached | |
 | Anything with a ticket or mobile number | Never cached | |
 
@@ -163,7 +175,15 @@ The first request for something fetches it from HRTC. Later requests get the sav
 - **Errors are never cached.**
 - **If Redis fails**, the app uses memory and tries Redis again after about 15 seconds.
 
-TTLs are at the top of [`src/lib/hrtc/client.ts`](src/lib/hrtc/client.ts). `GET /api/health` shows which cache is in use.
+TTLs are at the top of [`src/lib/hrtc/client.ts`](src/lib/hrtc/client.ts) and [`src/lib/weather/client.ts`](src/lib/weather/client.ts). `GET /api/health` shows which cache is in use.
+
+## Weather
+
+Forecasts come from [Open-Meteo](https://open-meteo.com/), which needs no API key. Its free service is for non-commercial use, so a commercial launch needs a paid plan. Only the stop's coordinates and the date are sent.
+
+- Forecasts reach 16 days ahead. For later dates, the page says when the forecast opens.
+- HRTC does not publish stop coordinates. `src/lib/weather/stops.json` holds the ones that could be placed with confidence, using GeoNames data. Main towns are covered, but most small stops are not and show no weather.
+- To rebuild that file, start the app and run `node scripts/locate-stops.mjs http://localhost:3000`. Review the changes before committing.
 
 ## API
 
@@ -175,6 +195,7 @@ These routes serve the interface. They are not a public API and may change.
 | `GET /api/places/{id}/destinations` | Stop ID | Destinations from that stop |
 | `GET /api/services` | `from`, `to`, `date` (YYYY-MM-DD) | Buses |
 | `GET /api/seats` | Bus identifiers from a search result | Stops and live seat map |
+| `GET /api/weather` | `place` (stop ID), `date` | Forecast, `too-early` or `unknown-place` |
 | `POST /api/tickets` | `{ ticket, mobile }` | Ticket, HRTC's message, or `unreadable` |
 | `POST /api/bus-status` | `{ by: "service", service, date }` or `{ by: "ticket", ticket }` | HRTC's bus status |
 | `GET /api/health` | none | `ok` and the cache in use |
@@ -185,7 +206,7 @@ Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
 |---|---|---|
 | 400 | `invalid` | Input failed validation |
 | 422 | `unsupported` | HRTC sells this fare type only on its own site |
-| 429 | `rate_limited` | More than 60 searches or 10 lookups a minute from one IP |
+| 429 | `rate_limited` | More than 60 searches, 60 forecasts or 10 lookups a minute from one IP |
 | 502 | `unavailable`, `changed` | HRTC is down, or its page was not recognised |
 | 504 | `timeout` | HRTC took longer than 12 seconds |
 
@@ -206,6 +227,7 @@ src/
       handoff.ts        Booking validation and handoff
       post-form.ts      Browser form post to HRTC
       urls.ts types.ts
+    weather/            Forecast client, descriptions, stop locations
     api.ts              Input schemas and error responses
     cache.ts redis.ts rate-limit.ts
     dates.ts filters.ts trip.ts use-api.ts

@@ -23,6 +23,10 @@ const GENDER_ID: Record<Gender, string> = { male: "24", female: "25", transgende
 const MAX_CHILD_AGE = 11;
 const isAdult = (p: Passenger) => Number(p.age) > MAX_CHILD_AGE;
 
+export const ALTERNATE_STOP_MAX = 30;
+/** HRTC accepts only letters, numbers, spaces and hyphens here. */
+export const cleanAlternateStop = (value: string) => value.replace(/[^A-Za-z0-9 -]/g, "").slice(0, ALTERNATE_STOP_MAX);
+
 export type BookingErrors = Record<string, string>;
 
 /** Same checks as HRTC's own form, so mistakes show up before the handoff. */
@@ -44,6 +48,18 @@ export function validateBooking(passengers: Passenger[], contact: Contact): Book
   return errors;
 }
 
+/**
+ * `basic` is null when the split is not certain: with children, whose levies HRTC
+ * works out later, or when HRTC's basic fare does not fit the seat price.
+ */
+export function fareSummary(passengers: Passenger[], basicFare: number) {
+  const adults = passengers.filter(isAdult).length;
+  const children = passengers.length - adults;
+  const total = passengers.reduce((sum, p) => sum + p.fare, 0);
+  const fits = basicFare > 0 && passengers.every((p) => basicFare <= p.fare);
+  return { adults, children, total, basic: !children && fits ? basicFare * adults : null };
+}
+
 export interface HandoffInput {
   query: SeatQuery;
   fromName: string;
@@ -51,6 +67,8 @@ export interface HandoffInput {
   seats: SeatResponse;
   passengers: Passenger[];
   contact: Contact;
+  /** A stop not on HRTC's list. The starting bus station has to confirm it. */
+  alternateStop?: string;
 }
 
 export interface Handoff {
@@ -59,7 +77,7 @@ export interface Handoff {
   fields: Fields;
 }
 
-export function buildHandoff({ query: q, fromName, toName, seats, passengers, contact }: HandoffInput): Handoff {
+export function buildHandoff({ query: q, fromName, toName, seats, passengers, contact, alternateStop = "" }: HandoffInput): Handoff {
   const total = passengers.reduce((sum, p) => sum + p.fare, 0);
   const fields: Fields = [
     ["ajaxAction", "bookTickets"], ["contextPath", "/oprs-web"], ["refineDays", "0"], ["maxAgeCh", String(MAX_CHILD_AGE)],
@@ -80,7 +98,7 @@ export function buildHandoff({ query: q, fromName, toName, seats, passengers, co
       ["passengerAge", p.age],
       ["seatDetails", p.seat],
     ]),
-    ["desiredBoardingPoint", ""],
+    ["desiredBoardingPoint", cleanAlternateStop(alternateStop).trim()],
   ];
   return { sessionUrl: boardingUrl(q), action: `${HRTC_BASE}/booking/paxInfo.do`, fields };
 }

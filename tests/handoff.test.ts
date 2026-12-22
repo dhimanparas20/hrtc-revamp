@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, isBookableDate, isIsoDate, toHrtcDate, todayInIndia } from "@/lib/dates";
-import { buildHandoff, validateBooking, type Passenger } from "@/lib/hrtc/handoff";
+import { buildHandoff, cleanAlternateStop, fareSummary, validateBooking, type Passenger } from "@/lib/hrtc/handoff";
 
 const adult: Passenger = { seat: "35", fare: 582, name: "Test User", age: "30", gender: "male" };
 const child: Passenger = { seat: "36", fare: 582, name: "Test Child", age: "8", gender: "female" };
@@ -12,6 +12,15 @@ describe("validateBooking", () => {
   it("reports each bad field", () => {
     const errors = validateBooking([{ ...adult, name: "", age: "0", gender: "" }], { mobile: "123", email: "nope" });
     expect(Object.keys(errors).sort()).toEqual(["age-0", "email", "form", "gender-0", "mobile", "name-0"]);
+  });
+});
+
+describe("fareSummary", () => {
+  it("splits adult fares", () => expect(fareSummary([adult, { ...adult, seat: "34" }], 540)).toEqual({ adults: 2, children: 0, total: 1164, basic: 1080 }));
+  it("does not split when children travel or the fare does not fit", () => {
+    expect(fareSummary([adult, child], 540)).toMatchObject({ adults: 1, children: 1, basic: null });
+    expect(fareSummary([adult], 600).basic).toBeNull();
+    expect(fareSummary([adult], NaN).basic).toBeNull();
   });
 });
 
@@ -32,6 +41,11 @@ describe("buildHandoff", () => {
     expect(all("genderCodeId")).toEqual(["24", "25"]);
     expect(all("currSeatIndex")).toEqual(["2"]);
     expect(all("forwardTotalBasicFare")).toEqual(["1164.0"]);
+  });
+  it("sends an alternate stop that HRTC will accept", () => {
+    expect(all("desiredBoardingPoint")).toEqual([""]);
+    expect(cleanAlternateStop("Near Tara-Devi, gate 2!")).toBe("Near Tara-Devi gate 2");
+    expect(cleanAlternateStop("a".repeat(40))).toHaveLength(30);
   });
   it("uses HRTC's date format and keeps personal data out of the URL", () => {
     expect(all("txtJourneyDate")).toEqual(["05/01/2027"]);

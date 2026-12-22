@@ -1,7 +1,16 @@
 import type { BusService } from "@/lib/hrtc/types";
 import { formatDuration, rupees } from "@/lib/filters";
+import type { HourWeather } from "@/lib/weather/types";
+import { ArrivalWeather } from "./weather";
 
-export function BusCard({ service: s, onSelect }: { service: BusService; onSelect: () => void }) {
+interface Props {
+  service: BusService;
+  arrival: HourWeather | null;
+  arrivalPlace: string;
+  onSelect: () => void;
+}
+
+export function BusCard({ service: s, arrival, arrivalPlace, onSelect }: Props) {
   const soldOut = s.seats <= 0;
   return (
     <article className="raised grid gap-4 rounded-2xl p-4 sm:p-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_auto] md:items-center md:gap-7">
@@ -33,6 +42,11 @@ export function BusCard({ service: s, onSelect }: { service: BusService; onSelec
           ? <button type="button" disabled={soldOut} onClick={onSelect} className="btn btn-primary" aria-label={`Choose seats on the ${s.departure} ${s.busType}`}>Choose seats</button>
           : <p className="max-w-32 text-sm font-semibold text-muted">Sold at HRTC counters only</p>}
       </div>
+      {arrival && (
+        <div className="border-t border-line pt-3 md:col-span-3">
+          <ArrivalWeather hour={arrival} place={arrivalPlace} />
+        </div>
+      )}
     </article>
   );
 }

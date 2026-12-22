@@ -6,16 +6,19 @@ import { ArrowLeft, CheckCircle2, ExternalLink, LoaderCircle, X } from "lucide-r
 import { formatDate } from "@/lib/dates";
 import { rupees } from "@/lib/filters";
 import {
-  buildHandoff, startHandoff, submitHandoff, validateBooking,
+  ALTERNATE_STOP_MAX, buildHandoff, cleanAlternateStop, startHandoff, submitHandoff, validateBooking,
   type BookingErrors, type Contact, type Gender, type Handoff, type Passenger,
 } from "@/lib/hrtc/handoff";
 import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } from "@/lib/hrtc/types";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { useApi } from "@/lib/use-api";
+import { BookingSummary } from "./booking-summary";
 import { Field } from "./field";
 import { SeatMap } from "./seat-map";
 
-type Step = "seats" | "passengers" | "handoff";
+type Step = "seats" | "passengers" | "summary" | "handoff";
+
+const TITLES: Record<Step, string> = { seats: "Choose seats", passengers: "Passenger details", summary: "Check your booking", handoff: "Pay on HRTC" };
 type Status = "opening" | "sent" | "blocked" | "closed" | "timeout";
 
 interface Props {
@@ -34,6 +37,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const [stops, setStops] = useState<{ boardId?: string; dropId?: string }>({});
   const [passengers, setPassengers] = useState<Passenger[]>([]);
   const [contact, setContact] = useState<Contact>({ mobile: "", email: "" });
+  const [alternateStop, setAlternateStop] = useState("");
   const [errors, setErrors] = useState<BookingErrors>({});
   const [limit, setLimit] = useState("");
   const [handoff, setHandoff] = useState<Handoff | null>(null);
@@ -96,25 +100,39 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
       e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
-    const booking = buildHandoff({ query, fromName: from.name, toName: to.name, seats: data!, passengers, contact });
+    go("summary");
+  }
+
+  /** Runs straight from the click, or the browser blocks the new tab. */
+  function pay() {
+    const booking = buildHandoff({ query, fromName: from.name, toName: to.name, seats: data!, passengers, contact, alternateStop });
     setHandoff(booking);
     open(booking);
     go("handoff");
   }
 
-  const update = (i: number, patch: Partial<Passenger>) =>
+  /** Clears a field's message as soon as it is edited. */
+  const clear = (...names: string[]) =>
+    setErrors((old) => Object.fromEntries(Object.entries(old).filter(([name]) => name !== "form" && !names.includes(name))));
+  const update = (i: number, patch: Partial<Passenger>) => {
     setPassengers((list) => list.map((p, n) => (n === i ? { ...p, ...patch } : p)));
+    clear(...Object.keys(patch).map((key) => `${key}-${i}`), ...("age" in patch ? [`gender-${i}`] : []));
+  };
+  const updateContact = (patch: Partial<Contact>) => {
+    setContact((c) => ({ ...c, ...patch }));
+    clear(...Object.keys(patch));
+  };
 
   return (
     <dialog ref={dialog} aria-labelledby={titleId} className="sheet" onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="flex h-full flex-col">
         <header className="flex items-center gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
-          {step === "passengers" && (
-            <button type="button" onClick={() => go("seats")} aria-label="Back to seats" className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><ArrowLeft className="size-5" /></button>
+          {(step === "passengers" || step === "summary") && (
+            <button type="button" onClick={() => go(step === "summary" ? "passengers" : "seats")} aria-label={step === "summary" ? "Back to passenger details" : "Back to seats"} className="raised-sm grid size-11 shrink-0 place-items-center rounded-xl"><ArrowLeft className="size-5" /></button>
           )}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-lg leading-tight font-bold sm:text-xl">
-              {step === "seats" ? "Choose seats" : step === "passengers" ? "Passenger details" : "Pay on HRTC"}
+              {TITLES[step]}
             </h2>
             <p className="truncate text-sm text-muted">{formatDate(date)}, {service.departure}, {service.busType}</p>
           </div>
@@ -139,6 +157,8 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
             <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div className="grid gap-4 md:order-2">
                 <StopSelect label="Board at" stops={data.boarding} value={data.boardId} onChange={(boardId) => changeStop({ boardId })} />
+                <Field label="Alternate boarding point (optional)" name="alternate-stop" value={alternateStop} onChange={(v) => setAlternateStop(cleanAlternateStop(v))}
+                  maxLength={ALTERNATE_STOP_MAX} autoComplete="off" hint="Confirm it with the enquiry desk at the starting bus station. HRTC does not guarantee it." />
                 <StopSelect label="Get off at" stops={data.dropping} value={data.dropId} onChange={(dropId) => changeStop({ dropId })} />
                 {data.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{data.layout.cancellationNote}</p>}
                 <p className="text-sm text-muted">Fares shown are HRTC&apos;s standard fares. For Smart Card or other concessions, book on HRTC directly.</p>
@@ -171,13 +191,18 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               <fieldset className="raised min-w-0 rounded-2xl p-4 sm:p-5">
                 <legend className="float-left mb-3 w-full font-bold">Where HRTC sends the ticket</legend>
                 <div className="clear-both grid gap-4 sm:grid-cols-2">
-                  <Field label="Mobile number" name="mobile" error={errors.mobile} value={contact.mobile} onChange={(v) => setContact((c) => ({ ...c, mobile: v.replace(/\D/g, "") }))} inputMode="numeric" autoComplete="tel-national" maxLength={10} />
-                  <Field label="Email" name="email" type="email" error={errors.email} value={contact.email} onChange={(email) => setContact((c) => ({ ...c, email: email.trim() }))} autoComplete="email" maxLength={150} />
+                  <Field label="Mobile number" name="mobile" error={errors.mobile} value={contact.mobile} onChange={(v) => updateContact({ mobile: v.replace(/\D/g, "") })} inputMode="numeric" autoComplete="tel-national" maxLength={10} />
+                  <Field label="Email" name="email" type="email" error={errors.email} value={contact.email} onChange={(email) => updateContact({ email: email.trim() })} autoComplete="email" maxLength={150} />
                 </div>
               </fieldset>
               {errors.form && <p role="alert" className="font-bold text-accent">{errors.form}</p>}
               <p className="text-sm text-muted">These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.</p>
             </form>
+          )}
+
+          {step === "summary" && data && (
+            <BookingSummary service={service} from={from} to={to} date={date} seats={data} passengers={passengers} contact={contact} alternateStop={alternateStop}
+              onEditSeats={() => go("seats")} onEditPassengers={() => go("passengers")} />
           )}
 
           {step === "handoff" && handoff && (
@@ -216,9 +241,9 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               )}
               <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">+ HRTC charges</span></p>
             </div>
-            {step === "seats"
-              ? <button type="button" disabled={!passengers.length || loading} onClick={() => go("passengers")} className="btn btn-primary shrink-0">Continue</button>
-              : <button type="submit" form="booking" className="btn btn-primary shrink-0">Pay on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>}
+            {step === "seats" && <button type="button" disabled={!passengers.length || loading} onClick={() => go("passengers")} className="btn btn-primary shrink-0">Continue</button>}
+            {step === "passengers" && <button type="submit" form="booking" className="btn btn-primary shrink-0">Review booking</button>}
+            {step === "summary" && <button type="button" onClick={pay} className="btn btn-primary shrink-0">Pay on HRTC <ExternalLink className="size-4" aria-hidden="true" /></button>}
           </footer>
         )}
       </div>
