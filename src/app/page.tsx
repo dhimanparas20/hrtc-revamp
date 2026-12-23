@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { UrgentNotices } from "@/components/alert-notices";
+import { VisitorCount } from "@/components/visitor-count";
 import { HillRoad } from "@/components/hill-road";
 import { HillScene } from "@/components/hill-scene";
 import { SearchForm } from "@/components/search-form";
@@ -49,6 +50,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      <VisitorCount />
       <UrgentNotices />
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6" aria-labelledby="how">
         <h2 id="how" className="text-2xl font-bold sm:text-3xl"><T>How booking works</T></h2>

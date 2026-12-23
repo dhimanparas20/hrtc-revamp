@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Bars, Columns, countryName, num, PageHead, Panel, percent, Stat, Tabs } from "@/components/admin/ui";
 import { AutoRefresh } from "@/components/admin/forms";
 import { requireAdmin } from "@/lib/admin/auth";
+import { getVisitorStats } from "@/lib/analytics/stats";
 import { getOverview, RANGES, toRange } from "@/lib/analytics/read";
 import { formatDate } from "@/lib/dates";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default async function OverviewPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const range = toRange((await searchParams).days);
-  const o = await getOverview(range);
+  const [o, stats] = await Promise.all([getOverview(range), getVisitorStats()]);
   const n = (field: string) => o.now[field] ?? 0;
   const before = (value: number) => `${range === 1 ? "Yesterday" : `Previous ${range} days`}: ${num(value)}`;
   const was = (field: string) => before(o.before[field] ?? 0);
@@ -25,6 +26,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/admin">
       </PageHead>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Stat label="Online now" value={num(o.online)} note="Active in 5 minutes" />
+        {stats && <Stat label="Visitors today" value={num(stats.today)} note="India time" />}
         <Stat label="Visitors" value={num(o.visitors)} note={before(o.visitorsBefore)} />
         <Stat label="New visitors" value={num(n("new"))} note={was("new")} />
         <Stat label="Visits" value={num(n("visits"))} note={was("visits")} />

@@ -103,6 +103,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 
 **Interface**
 - A live India time clock in the header.
+- Visitors online now and today, on the home page and in the admin overview. Needs Redis.
 - Times are shown in 12-hour form. A switch in the settings menu changes every time on the site to 24-hour, and the browser remembers the choice.
 - Smart Card and Samman Card concessions, with the discount shown before payment.
 - Today and Tomorrow buttons inside the departure date box.
@@ -326,6 +327,7 @@ These routes serve the interface. They are not a public API and may change.
 | `DELETE /api/push` | `{ endpoint }` | `ok` |
 | `POST /api/feedback` | `{ kind, name, email, text }` | `ok` |
 | `POST /api/track` | One anonymous event | Nothing |
+| `GET /api/stats` | none | Visitors online now and today. `null` without Redis |
 | `GET /api/health` | none | `ok` and the cache in use |
 
 Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.

@@ -24,6 +24,7 @@ const LIMITS = {
   weather: { max: 60, windowMs: MINUTE, message: SEARCHES },
   map: { max: 30, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   lookup: { max: 10, windowMs: MINUTE, message: SEARCHES },
+  stats: { max: 60, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   alerts: { max: 120, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   vote: { max: 20, windowMs: MINUTE, message: "Too many requests. Wait a minute and try again." },
   report: { max: 8, windowMs: 60 * MINUTE, message: "You have sent several messages. Try again in an hour." },
