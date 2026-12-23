@@ -31,6 +31,8 @@ function decode(value: string | null): string {
   }
 }
 
+const AUTOMATED = /HeadlessChrome|Lighthouse|Playwright|Puppeteer|vercel-screenshot/i;
+
 /** Device from the browser, and an approximate place from Vercel's headers. For the admin only. */
 export function clientContext(headers: Headers): ClientContext & { isBot: boolean } {
   const ua = userAgent({ headers });
@@ -49,6 +51,7 @@ export function clientContext(headers: Headers): ClientContext & { isBot: boolea
     browserVersion: plain(ua.browser.version, 20),
     osVersion: plain(ua.os.version, 20),
     model: plain([ua.device.vendor, ua.device.model].filter(Boolean).join(" ")),
-    isBot: ua.isBot,
+    // Test tools and screenshot services run real browsers, which the usual bot check misses.
+    isBot: ua.isBot || AUTOMATED.test(headers.get("user-agent") ?? ""),
   };
 }

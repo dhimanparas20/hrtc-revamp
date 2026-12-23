@@ -24,6 +24,8 @@ type Step = "seats" | "passengers" | "summary" | "handoff";
 
 const TITLES: Record<Step, string> = { seats: "Choose seats", passengers: "Passenger details", summary: "Check your booking", handoff: "Pay on HRTC" };
 type Status = "opening" | "sent" | "blocked" | "closed" | "timeout";
+import { useViewingBus } from "./viewing";
+import { InAppNotice } from "./in-app-notice";
 
 interface Props {
   service: BusService;
@@ -38,6 +40,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useViewingBus(date, service.serviceId);
   const [step, setStep] = useState<Step>("seats");
   const [stops, setStops] = useState<{ boardId?: string; dropId?: string; concessionId?: string }>({});
   const [passengers, setPassengers] = useState<Passenger[]>([]);
@@ -176,6 +179,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
         </header>
 
         <div ref={body} className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          {step === "seats" && <InAppNotice />}
           {step === "seats" && loading && (
             <div role="status" className="mx-auto max-w-xs"><span className="sr-only">{t("Loading live seats")}</span><div className="skeleton h-14 rounded-xl" /><div className="skeleton mt-5 h-[28rem] rounded-3xl" /></div>
           )}

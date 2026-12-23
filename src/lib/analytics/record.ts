@@ -1,7 +1,7 @@
 import "server-only";
 import { ADMIN_PREFIX, key, run, TOTALS_TTL_S, unlink, VISITOR_TTL_S } from "../admin/keys";
 import { todayInIndia } from "../dates";
-import { getOrigins } from "../hrtc/client";
+import { getDestinations, getOrigins } from "../hrtc/client";
 import { getRedis, warnRedis } from "../redis";
 import type { ClientContext } from "../request";
 import { FUNNEL, PATHS, type Activity, type TrackedEvent } from "./events";
@@ -28,8 +28,9 @@ const hourInIndia = (now: Date) => Number(new Intl.DateTimeFormat("en-GB", { tim
 /** Names come from HRTC's own list, never from the browser. */
 async function routeName(from?: string, to?: string): Promise<string | undefined> {
   if (!from || !to) return undefined;
-  const places = await getOrigins().catch(() => []);
-  const name = (id: string) => places.find((p) => p.id === id)?.name ?? `Stop ${id}`;
+  // Some stops are only destinations, so they are missing from the starting list.
+  const [origins, destinations] = await Promise.all([getOrigins().catch(() => []), getDestinations(from).catch(() => [])]);
+  const name = (id: string) => [...origins, ...destinations].find((p) => p.id === id)?.name ?? `Stop ${id}`;
   return `${name(from)} → ${name(to)}`;
 }
 

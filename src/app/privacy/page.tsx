@@ -16,6 +16,7 @@ const SECTIONS = [
     "A random ID stored in your browser, which links your visits. It is not linked to your name, ticket or mobile number.",
     "Only the site's admin can see this. It is deleted 90 days after your last visit. Daily totals, which contain no ID or IP address, are kept for 190 days.",
     "The home page shows how many people are online and how many visited today. These are numbers only.",
+    "While you have a bus open to choose seats, you are counted on it. Others see only the number, and it is forgotten within a minute.",
   ]],
   ["Reports you send", [
     "The type, route, time and description are public. They are deleted within 90 days.",

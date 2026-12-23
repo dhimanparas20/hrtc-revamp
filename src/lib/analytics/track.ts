@@ -42,10 +42,20 @@ function deviceDetails(): Pick<TrackedEvent, "screen" | "lang" | "tz" | "net"> {
   };
 }
 
+/** The random ID this browser is counted under, or null when it asks not to be. */
+export function visitorId(): string | null {
+  try {
+    return (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl ? null : ids().v;
+  } catch {
+    return null;
+  }
+}
+
 /** Records an event under a random visitor ID. It never throws and never delays the page. */
 export function track(e: EventName, details: Details = {}): void {
   try {
-    if ((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
+    // A browser driven by a script is not a visitor.
+    if (navigator.webdriver || (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
     const body = JSON.stringify({ ...ids(), e, ...deviceDetails(), ...details });
     if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/track", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});

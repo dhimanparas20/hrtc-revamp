@@ -15,9 +15,11 @@ interface Props {
   arrivalPlace: string;
   onSelect: () => void;
   onMap: () => void;
+  /** People with this bus open right now. */
+  viewing: number;
 }
 
-export function BusCard({ service: s, date, arrival, arrivalPlace, onSelect, onMap }: Props) {
+export function BusCard({ service: s, viewing, date, arrival, arrivalPlace, onSelect, onMap }: Props) {
   const { t, time } = useLang();
   const soldOut = s.seats <= 0;
   const stage = tripStage(date, s.departure, s.durationMinutes, useIndiaMinute());
@@ -65,6 +67,12 @@ export function BusCard({ service: s, date, arrival, arrivalPlace, onSelect, onM
           ? <button type="button" disabled={soldOut} onClick={onSelect} className={`btn ${stage === "waiting" ? "btn-primary" : "raised-sm"}`} aria-label={t(`Choose seats on the ${time(s.departure)} ${t(s.busType)}`)}>{t("Choose seats")}</button>
           : <p className="max-w-32 text-sm font-semibold text-muted">{t("Sold at HRTC counters only")}</p>}
       </div>
+      {viewing > 0 && (
+        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-booked px-3 py-1 text-sm font-bold md:col-span-3">
+          <span className="size-2 rounded-full bg-accent motion-safe:animate-pulse" aria-hidden="true" />
+          {t(viewing === 1 ? "1 person is viewing this bus now" : `${viewing} people are viewing this bus now`)}
+        </p>
+      )}
       {arrival && (
         <div className="border-t border-line pt-3 md:col-span-3">
           <ArrivalWeather hour={arrival} place={arrivalPlace} />
