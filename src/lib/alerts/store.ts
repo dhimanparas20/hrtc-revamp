@@ -42,6 +42,17 @@ export async function setReportMode(mode: ReportMode): Promise<void> {
   await audit("Changed who can report", { open: "Reports go live", review: "Every report is reviewed", off: "Reporting is off" }[mode]);
 }
 
+/** While booking is paused, every page shows a banner and seats cannot be chosen. */
+export async function getPause(): Promise<{ since: number } | null> {
+  const since = Number(await db().hget(key("settings"), "paused"));
+  return since > 0 ? { since } : null;
+}
+
+export async function setPause(on: boolean): Promise<void> {
+  await (on ? db().hset(key("settings"), "paused", Date.now()) : db().hdel(key("settings"), "paused"));
+  await audit(on ? "Paused booking" : "Resumed booking");
+}
+
 /** Names come from HRTC's list. An ID that is not on it is refused. */
 export async function findPlace(id: string): Promise<Place | undefined> {
   if (!id) return undefined;
@@ -119,12 +130,13 @@ async function load(ids: string[]): Promise<AdminReport[]> {
 export async function getFeed(): Promise<Feed> {
   if (!getRedis()) return { updates: [], reports: [], reporting: false };
   const now = Date.now();
-  const [updates, ids, mode] = await Promise.all([listUpdates(), db().zrangebyscore(key("live"), now, "+inf"), getReportMode()]);
+  const [updates, ids, mode, paused] = await Promise.all([listUpdates(), db().zrangebyscore(key("live"), now, "+inf"), getReportMode(), getPause()]);
   const reports = (await load(ids)).filter((r) => r.status === "live" && r.expires > now);
   return {
     updates: updates.filter((u) => u.expires === null || u.expires > now),
     reports: reports.sort((a, b) => b.t - a.t).slice(0, MAX_PUBLIC).map(publicReport),
     reporting: mode !== "off",
+    paused,
   };
 }
 

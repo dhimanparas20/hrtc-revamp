@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anek_Devanagari, Bricolage_Grotesque, Manrope } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { ThemeColor } from "@/components/theme-toggle";
+import { PausedNotice } from "@/components/alert-notices";
 import { AlertsProvider } from "@/components/alerts-context";
 import { LanguageSync, T } from "@/components/language";
 import { LANGUAGE_SCRIPT } from "@/lib/i18n/script";
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <LanguageSync />
           <PageViews />
           <AlertsProvider>
-            <PublicOnly><SiteHeader /></PublicOnly>
+            <PublicOnly><SiteHeader /><PausedNotice /></PublicOnly>
             <main id="main" className="flex-1">{children}</main>
             <PublicOnly><SiteFooter /></PublicOnly>
           </AlertsProvider>

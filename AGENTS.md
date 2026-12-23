@@ -45,6 +45,8 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 |---|---|
 | `src/lib/hrtc/client.ts` | The only server code that calls HRTC. Timeout, error codes, TTLs |
 | `src/lib/hrtc/parsers.ts` | Pure functions from HTML to types for stops, buses, boarding and seats |
+| `src/lib/hrtc/html.ts` | Small wrapper over css-select and domutils. Parsers use only this to read HTML |
+| `src/lib/hrtc/health-log.ts` | Counts every request to HRTC and every page that could not be read |
 | `src/lib/hrtc/ticket-parsers.ts` | The same for tickets and bus status |
 | `src/lib/hrtc/ticket-forms.ts` | Input patterns and form fields. Shared by browser and server |
 | `src/lib/hrtc/handoff.ts` | Validates a booking, builds HRTC's fields, controls the new tab |
@@ -62,6 +64,11 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/components/route-sheet.tsx`, `route-map.tsx` | Map window, and the Leaflet map loaded on demand |
 | `src/lib/admin/` | Sign-in, sessions, cache tools, audit log, health |
 | `src/lib/admin/google.ts`, `src/app/admin/auth/` | Google sign-in, the only way into the admin panel |
+| `src/lib/admin/guard.ts` | Slows or blocks an IP address for a limited time. Checked in `respond()` |
+| `src/lib/analytics/funnels.ts`, `ignored.ts` | Steps by route, device and browser, and browsers that are not counted |
+| `src/lib/connections.ts` | Hubs and the rules for a change of bus |
+| `src/lib/saved-passengers.ts` | Passengers kept in the browser, only when the box is ticked |
+| `src/lib/uptime/` | Checks behind `/uptime`, and release results from GitHub |
 | `src/lib/analytics/` | Event schema, `record`, and reads for the panel |
 | `src/lib/alerts/` | Report rules (shared with the browser) and storage |
 | `src/lib/push/` | Browser notifications. `PUSH_HOSTS` limits where the server may send |
@@ -141,8 +148,16 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 - Tracking must never delay or break a page. Failures are ignored.
 - Every admin change calls `audit()`. Destructive buttons ask twice.
 - Public report data goes through `publicReport`, which removes contacts, replies and flags.
+- Name the HRTC page in every `request()` and `parsed()` call, so the HRTC health page stays complete.
+- An address limit must always end by itself, and must never cover alerts or feedback. Mobile networks share one address between many people.
 - To add an event: extend `EVENTS` and `eventSchema`, call `track()`, then show it in the panel.
 - To add a report category: extend `CATEGORIES` with its own emoji.
+
+## Uptime
+
+- `checkIfDue` runs at most once in nine minutes. It must never submit a booking.
+- The site cannot record its own downtime. `.github/workflows/uptime.yml` checks it from outside.
+- The repository is private. Never show commit titles, links or tokens on `/uptime`.
 
 ## Languages
 
@@ -188,7 +203,7 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 - Pages that depend on today's date call `await connection()` so they are not prerendered.
 - Comments explain why, not what.
 - Add a dependency only when the platform or an existing one cannot do the job.
-- `overrides` in `package.json` pins patched versions of `parse5` and `css-what`. Check `npm audit` before removing them.
+- `css-select`, `domutils`, `domhandler` and `htmlparser2` must stay on versions that work together. Run the parser tests after changing one.
 
 ## Interface conventions
 

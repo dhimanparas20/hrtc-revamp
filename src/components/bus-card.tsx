@@ -1,8 +1,11 @@
-import { Flag, MapPinned } from "lucide-react";
-import type { BusService } from "@/lib/hrtc/types";
+import { Flag, MapPinned, Share2 } from "lucide-react";
+import { track } from "@/lib/analytics/track";
+import { whatsappUrl } from "@/lib/share";
+import type { BusService, Place } from "@/lib/hrtc/types";
 import { formatDuration, rupees } from "@/lib/filters";
 import type { HourWeather } from "@/lib/weather/types";
-import { tripStage } from "@/lib/dates";
+import { formatDate, tripStage } from "@/lib/dates";
+import { useAlerts } from "./alerts-context";
 import { useIndiaMinute } from "./india-clock";
 import { BigTime } from "./times";
 import { ArrivalWeather } from "./weather";
@@ -10,6 +13,8 @@ import { useLang } from "./language";
 
 interface Props {
   service: BusService;
+  from: Place;
+  to: Place;
   date: string;
   arrival: HourWeather | null;
   arrivalPlace: string;
@@ -19,8 +24,9 @@ interface Props {
   viewing: number;
 }
 
-export function BusCard({ service: s, viewing, date, arrival, arrivalPlace, onSelect, onMap }: Props) {
+export function BusCard({ service: s, from, to, viewing, date, arrival, arrivalPlace, onSelect, onMap }: Props) {
   const { t, time } = useLang();
+  const paused = useAlerts().feed?.paused;
   const soldOut = s.seats <= 0;
   const stage = tripStage(date, s.departure, s.durationMinutes, useIndiaMinute());
   return (
@@ -52,11 +58,19 @@ export function BusCard({ service: s, viewing, date, arrival, arrivalPlace, onSe
         <p className="mt-0.5 text-sm font-semibold text-muted">{t(`${s.origin} to ${s.destination}`)}</p>
         {s.via && <p className="mt-0.5 text-sm wrap-anywhere text-muted">{t(`Via ${s.via}`)}</p>}
         <p className="mt-0.5 text-sm text-muted">{t(`Service ${s.number}`)}{s.depot && `, ${t(`${s.depot} depot`)}`}</p>
+        <div className="flex flex-wrap gap-x-5">
         {s.mapped && (
           <button type="button" onClick={onMap} aria-label={t(`View route of the ${time(s.departure)} ${t(s.busType)}`)} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
             <MapPinned className="size-4" aria-hidden="true" /> {t("View route")} <span className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-bg">{t("BETA")}</span>
           </button>
         )}
+          {/* Cards only appear after the browser has loaded the buses, so location is always there. */}
+          <a href={whatsappUrl({ service: s, from, to, date, origin: location.origin, t, time, day: formatDate(date) })} target="_blank" rel="noreferrer"
+            onClick={() => track("share", { from: from.id, to: to.id, date, dep: s.departure })}
+            aria-label={t(`Share the ${time(s.departure)} ${t(s.busType)} on WhatsApp`)} className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline">
+            <Share2 className="size-4" aria-hidden="true" /> {t("Share on WhatsApp")}
+          </a>
+        </div>
       </div>
       <div className="flex items-center justify-between gap-5 border-t border-line pt-4 md:border-0 md:pt-0">
         <div className="md:text-right">
@@ -64,7 +78,7 @@ export function BusCard({ service: s, viewing, date, arrival, arrivalPlace, onSe
           <p className={`text-sm font-bold ${s.seats < 10 ? "text-accent" : "text-primary"}`}>{soldOut ? t("Sold out") : t(`${s.seats} seats left`)}</p>
         </div>
         {s.booking
-          ? <button type="button" disabled={soldOut} onClick={onSelect} className={`btn ${stage === "waiting" ? "btn-primary" : "raised-sm"}`} aria-label={t(`Choose seats on the ${time(s.departure)} ${t(s.busType)}`)}>{t("Choose seats")}</button>
+          ? <button type="button" disabled={soldOut || Boolean(paused)} onClick={onSelect} className={`btn ${stage === "waiting" ? "btn-primary" : "raised-sm"}`} aria-label={t(`Choose seats on the ${time(s.departure)} ${t(s.busType)}`)}>{t("Choose seats")}</button>
           : <p className="max-w-32 text-sm font-semibold text-muted">{t("Sold at HRTC counters only")}</p>}
       </div>
       {viewing > 0 && (

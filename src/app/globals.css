@@ -188,6 +188,8 @@
 }
 .hs-strip { position: absolute; left: 0; display: flex; width: calc(var(--tile) * 3); animation: hs-slide linear infinite; }
 .hs-strip > svg { display: block; overflow: visible; flex: none; width: var(--tile); height: auto; }
+/* Phones: no third tile, less detail, no blur, and still clouds. */
+@media (max-width: 639px) { .hs .hs-strip > .hs-wide, .hs .hs-fine { display: none; } .hs .hs-bushes { filter: none; } .hs .hs-clouds { animation: none; } }
 .hs-clouds { bottom: calc(var(--ground) + var(--road) + 9rem); animation-duration: 180s; }
 .hs-peaks { bottom: calc(var(--ground) + var(--road) + var(--tile) * 0.055); animation-duration: 240s; }
 .hs-hills { bottom: calc(var(--ground) + var(--road)); animation-duration: 90s; }

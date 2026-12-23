@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { guardFor, SLOW_SHARE } from "./admin/guard";
 import { count } from "./admin/metrics";
 import { isBookableDate } from "./dates";
 import { HrtcError } from "./hrtc/client";
@@ -47,7 +48,18 @@ interface Options {
 export async function respond<T>(req: Request, { cacheControl, scope = "search" }: Options, work: () => Promise<T>): Promise<Response> {
   count(`api:${scope}`);
   const { max, windowMs, message: limited } = LIMITS[scope];
-  if (!(await allow(scope, clientIp(req.headers), max, windowMs))) {
+  const ip = clientIp(req.headers);
+  const guard = await guardFor(ip);
+  // Alerts and feedback stay open, so someone limited by mistake can still say so.
+  if (guard === "block" && scope !== "feedback" && scope !== "alerts") {
+    count("error:blocked");
+    return NextResponse.json(
+      { error: { code: "blocked", message: "Access from your network is paused for now. If this is a mistake, send us feedback." } },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const share = guard === "slow" ? Math.max(1, Math.floor(max / SLOW_SHARE)) : max;
+  if (!(await allow(scope, ip, share, windowMs))) {
     count("error:rate_limited");
     return NextResponse.json(
       { error: { code: "rate_limited", message: limited } },

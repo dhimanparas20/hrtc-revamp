@@ -53,7 +53,7 @@ export default async function SystemPage() {
 
 const NAMES: Record<string, string> = {
   search: "Stops, buses and seats", weather: "Weather", lookup: "Tickets and bus status", alerts: "Alerts", vote: "Votes on reports", report: "Reports and replies", feedback: "Feedback", push: "Notification sign-ups",
-  timeout: "HRTC timed out", unavailable: "HRTC unavailable", changed: "HRTC page not recognised", unsupported: "Bus not supported", rate_limited: "Rate limited", internal: "App error",
+  timeout: "HRTC timed out", unavailable: "HRTC unavailable", changed: "HRTC page not recognised", unsupported: "Bus not supported", rate_limited: "Rate limited", blocked: "Blocked address", stats: "Visitor counts and status", viewing: "People viewing a bus", map: "Route maps and other days", internal: "App error",
 };
 
 function Counts({ items }: { items: [string, number][] }) {

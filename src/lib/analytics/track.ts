@@ -5,6 +5,32 @@ type Details = Omit<TrackedEvent, "v" | "s" | "e">;
 const VISITOR = "pahadi-visitor";
 const VISIT = "pahadi-visit";
 const IDLE_MS = 30 * 60_000;
+/** Set from the admin panel in the admin's own browser. */
+const IGNORE = "pahadi-ignore";
+
+/** Whether this browser asked not to be counted, or belongs to the admin. */
+function optedOut(): boolean {
+  return Boolean((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) || localStorage.getItem(IGNORE) === "1";
+}
+
+export function readIgnore(): boolean {
+  try {
+    return localStorage.getItem(IGNORE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the ID this browser was counted under, so the server can ignore it too. */
+export function setIgnore(on: boolean): string | null {
+  try {
+    if (on) localStorage.setItem(IGNORE, "1");
+    else localStorage.removeItem(IGNORE);
+    return localStorage.getItem(VISITOR);
+  } catch {
+    return null;
+  }
+}
 
 function newId(): string {
   // randomUUID needs HTTPS or localhost.
@@ -45,7 +71,7 @@ function deviceDetails(): Pick<TrackedEvent, "screen" | "lang" | "tz" | "net"> {
 /** The random ID this browser is counted under, or null when it asks not to be. */
 export function visitorId(): string | null {
   try {
-    return (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl ? null : ids().v;
+    return optedOut() ? null : ids().v;
   } catch {
     return null;
   }
@@ -55,7 +81,7 @@ export function visitorId(): string | null {
 export function track(e: EventName, details: Details = {}): void {
   try {
     // A browser driven by a script is not a visitor.
-    if (navigator.webdriver || (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
+    if (navigator.webdriver || optedOut()) return;
     const body = JSON.stringify({ ...ids(), e, ...deviceDetails(), ...details });
     if (!navigator.sendBeacon?.("/api/track", new Blob([body], { type: "application/json" }))) {
       void fetch("/api/track", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true }).catch(() => {});

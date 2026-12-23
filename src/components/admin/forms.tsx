@@ -45,6 +45,26 @@ export function ActionButton({ action, values = {}, children, confirm, danger, p
   );
 }
 
+/** Limits a visitor's address for a chosen time. */
+export function GuardForm({ action, id }: { action: Action; id: string }) {
+  const [result, submit, busy] = useActionState(action, null);
+  return (
+    <form action={submit} className="grid gap-3">
+      <input type="hidden" name="id" value={id} />
+      <label className="text-sm font-bold"><span className="mb-1.5 block">For how long</span>
+        <select name="hours" defaultValue="1" className="pressed h-12 w-full rounded-xl px-3 text-base font-semibold">
+          <option value="1" className="bg-surface">1 hour</option><option value="24" className="bg-surface">1 day</option><option value="168" className="bg-surface">1 week</option>
+        </select>
+      </label>
+      <div className="flex flex-wrap gap-2.5">
+        <button type="submit" name="mode" value="slow" disabled={busy} className="btn raised-sm text-sm">Slow down</button>
+        <button type="submit" name="mode" value="block" disabled={busy} className="btn raised-sm text-sm text-accent">Block</button>
+      </div>
+      <Notice result={result} />
+    </form>
+  );
+}
+
 /** For what cannot be undone. The word has to be typed. */
 export function TypedConfirm({ action, word, label }: { action: Action; word: string; label: string }) {
   const [result, submit, busy] = useActionState(action, null);

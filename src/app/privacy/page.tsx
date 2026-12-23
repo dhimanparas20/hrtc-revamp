@@ -17,6 +17,8 @@ const SECTIONS = [
     "Only the site's admin can see this. It is deleted 90 days after your last visit. Daily totals, which contain no ID or IP address, are kept for 190 days.",
     "The home page shows how many people are online and how many visited today. These are numbers only.",
     "While you have a bus open to choose seats, you are counted on it. Others see only the number, and it is forgotten within a minute.",
+    "Sharing a bus on WhatsApp opens WhatsApp with the route, time and fare. We count the click, not who you send it to.",
+    "If an address misuses the site, we may limit it for up to a week. The limit is deleted when it ends.",
   ]],
   ["Reports you send", [
     "The type, route, time and description are public. They are deleted within 90 days.",

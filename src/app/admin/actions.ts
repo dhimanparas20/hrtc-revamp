@@ -1,5 +1,7 @@
 "use server";
 
+import { liftGuard, setGuard } from "@/lib/admin/guard";
+import { setIgnored } from "@/lib/analytics/ignored";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,9 +9,9 @@ import type { Result } from "@/components/admin/forms";
 import { audit } from "@/lib/admin/audit";
 import { endAllSessions, logout, requireAdmin } from "@/lib/admin/auth";
 import { clearCache, clearKey, GROUPS, isGroup } from "@/lib/admin/cache";
-import { createUpdate, deleteUpdate, endUpdate, moderate, setReportMode } from "@/lib/alerts/store";
+import { createUpdate, deleteUpdate, endUpdate, moderate, setReportMode, setPause } from "@/lib/alerts/store";
 import { LIMITS } from "@/lib/alerts/types";
-import { resetAnalytics } from "@/lib/analytics/read";
+import { getVisitor, resetAnalytics } from "@/lib/analytics/read";
 import { deleteVisitor } from "@/lib/analytics/record";
 import { handleFeedback } from "@/lib/feedback/store";
 import { RequestError } from "@/lib/request-error";
@@ -63,6 +65,50 @@ export async function deleteVisitorAction(_: Result | null, data: FormData): Pro
   await audit("Deleted a visitor", id.slice(0, 8));
   revalidatePath("/admin", "layout");
   redirect("/admin/visitors");
+}
+
+/** Called by the switch in the admin's own browser, or from a visitor's page. */
+export async function ignoreBrowserAction(id: string | null, ignore: boolean): Promise<Result> {
+  return act(async () => {
+    if (id) await setIgnored(z.uuid().parse(id), Boolean(ignore));
+    return ignore ? "This browser is no longer counted." : "This browser is counted again.";
+  });
+}
+
+export async function ignoreVisitorAction(_: Result | null, data: FormData) {
+  const on = data.get("on") === "1";
+  return act(async () => {
+    await setIgnored(uuid(data), on);
+    return on ? "No longer counted." : "Counted again.";
+  });
+}
+
+export async function guardAction(_: Result | null, data: FormData) {
+  return act(async () => {
+    const id = uuid(data);
+    const mode = z.enum(["slow", "block"]).parse(data.get("mode"));
+    const hours = Number(z.enum(["1", "24", "168"]).parse(data.get("hours")));
+    // The address comes from our own record, never from the form.
+    const ip = (await getVisitor(id))?.visitor.ip;
+    if (!ip) throw new RequestError(400, "No address is known for this visitor.");
+    await setGuard(ip, mode, hours, id);
+    return mode === "block" ? "Blocked. It takes up to 15 seconds." : "Slowed down. It takes up to 15 seconds.";
+  });
+}
+
+export async function liftGuardAction(_: Result | null, data: FormData) {
+  return act(async () => {
+    await liftGuard(z.string().min(2).max(60).parse(data.get("ip")));
+    return "Lifted. It takes up to 15 seconds.";
+  });
+}
+
+export async function pauseAction(_: Result | null, data: FormData) {
+  const on = data.get("on") === "1";
+  return act(async () => {
+    await setPause(on);
+    return on ? "Booking is paused. Visitors see it within about two minutes." : "Booking is open again.";
+  });
 }
 
 export async function resetAnalyticsAction(_: Result | null, data: FormData) {

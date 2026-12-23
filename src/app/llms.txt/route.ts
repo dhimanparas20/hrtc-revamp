@@ -14,6 +14,7 @@ export function GET() {
     link("Bus routes", "/buses", "Timetables for popular routes"),
     link("Find my ticket", "/ticket", "Find a ticket, check a payment or see whether a bus is running"),
     link("Cancel a ticket", "/cancel", "Start a cancellation, which is confirmed on HRTC"),
+    link("Paid but no ticket", "/payment-help", "What to do when HRTC took the money but gave no ticket"),
     link("Alerts", "/alerts", "Delays, breakdowns, road blocks and lost items. Traveller reports are not verified unless marked"),
     link("Feedback", "/feedback", "Report a bug or suggest an improvement to this website"),
     link("Privacy", "/privacy", "What the site records"), "",

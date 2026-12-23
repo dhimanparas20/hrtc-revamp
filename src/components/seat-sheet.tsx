@@ -20,6 +20,10 @@ import { HoldPanel } from "./hold-panel";
 import { SeatMap } from "./seat-map";
 import { useLang } from "./language";
 
+import { useAlerts } from "./alerts-context";
+import { CalendarLinks } from "./calendar-links";
+import { forgetPassengers, readSaved, savePassengers, type SavedPerson } from "@/lib/saved-passengers";
+
 type Step = "seats" | "passengers" | "summary" | "handoff";
 
 const TITLES: Record<Step, string> = { seats: "Choose seats", passengers: "Passenger details", summary: "Check your booking", handoff: "Pay on HRTC" };
@@ -45,6 +49,9 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const [stops, setStops] = useState<{ boardId?: string; dropId?: string; concessionId?: string }>({});
   const [passengers, setPassengers] = useState<Passenger[]>([]);
   const [contact, setContact] = useState<Contact>({ mobile: "", email: "" });
+  const [saved, setSaved] = useState(readSaved);
+  const [remember, setRemember] = useState(saved !== null);
+  const paused = useAlerts().feed?.paused;
   const [alternateStop, setAlternateStop] = useState("");
   const [errors, setErrors] = useState<BookingErrors>({});
   const [limit, setLimit] = useState("");
@@ -129,8 +136,27 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
       e.currentTarget.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
+    if (remember) savePassengers(passengers, contact);
+    else if (saved) forgetPassengers();
+    setSaved(readSaved());
     go("summary");
     track("summary", { ...journey, n: passengers.length });
+  }
+
+  /** Fills the first empty passenger, or takes the person out again. */
+  function fill(person: SavedPerson) {
+    const same = (p: Passenger) => p.name.trim().toLowerCase() === person.name.toLowerCase();
+    const at = passengers.findIndex(same);
+    if (at >= 0) return update(at, { name: "", age: "", gender: "" });
+    const empty = passengers.findIndex((p) => !p.name.trim());
+    if (empty >= 0) update(empty, person);
+    if (saved && !contact.mobile && !contact.email) updateContact(saved.contact);
+  }
+
+  function forget() {
+    forgetPassengers();
+    setSaved(null);
+    setRemember(false);
   }
 
   /** Runs straight from the click, or the browser blocks the new tab. */
@@ -231,6 +257,18 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 
           {step === "passengers" && (
             <form id="booking" onSubmit={submit} noValidate className="mx-auto grid max-w-2xl gap-5">
+              {saved && (
+                <section className="pressed rounded-2xl p-4" aria-label={t("Saved passengers")}>
+                  <p className="text-sm font-bold">{t("Saved on this device. Tap a name to fill it in.")}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    {saved.people.map((p) => {
+                      const used = passengers.some((x) => x.name.trim().toLowerCase() === p.name.toLowerCase());
+                      return <button key={p.name} type="button" aria-pressed={used} disabled={!used && passengers.every((x) => x.name.trim())} onClick={() => fill(p)} className={`btn text-sm disabled:opacity-40 ${used ? "btn-primary" : "raised-sm"}`}>{p.name}, {p.age}</button>;
+                    })}
+                    <button type="button" onClick={forget} className="btn px-3 text-sm text-accent underline underline-offset-4">{t("Forget saved details")}</button>
+                  </div>
+                </section>
+              )}
               {passengers.map((p, i) => (
                 <fieldset key={p.seat} className="raised min-w-0 rounded-2xl p-4 sm:p-5">
                   <legend className="float-left mb-3 w-full font-bold">{t(`Seat ${p.seat}`)}</legend>
@@ -257,6 +295,10 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
                   <Field label="Email" name="email" type="email" error={errors.email} value={contact.email} onChange={(email) => updateContact({ email: email.trim() })} autoComplete="email" maxLength={150} />
                 </div>
               </fieldset>
+              <label className="flex min-h-11 items-start gap-3 font-semibold">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+                <span>{t("Remember these passengers on this device")}<span className="block text-sm font-normal text-muted">{t("Kept only in this browser. Leave this off on a shared phone.")}</span></span>
+              </label>
               {errors.form && <p role="alert" className="font-bold text-accent">{t(errors.form)}</p>}
               <p className="text-sm text-muted">{t("These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.")}</p>
             </form>
@@ -290,8 +332,14 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
                 <ul className="raised mt-5 grid gap-3 rounded-2xl p-5 text-left text-sm">
                   <li><b>{t("Session timed out?")}</b> {t("Check if your seat is free above, then send your details again.")}</li>
                   <li><b>{t("Seat already booked?")}</b> {t("It is held from an earlier try, or someone took it first. Wait, or choose another seat.")}</li>
-                  <li><b>{t("Paid already?")}</b> {t("Do not book again. Find your ticket with its number and your mobile.")}</li>
+                  <li><b>{t("Paid already?")}</b> {t("Do not book again. Find your ticket with its number and your mobile.")} <Link href="/payment-help" className="font-bold text-primary underline underline-offset-4">{t("Paid but no ticket?")}</Link></li>
                 </ul>
+              )}
+              {status === "sent" && data && (
+                <CalendarLinks trip={{
+                  from: from.name, to: to.name, date, departure: service.departure, durationMinutes: service.durationMinutes, busType: service.busType, number: service.number,
+                  board: alternateStop.trim() || (data.boarding.find((s) => s.id === data.boardId)?.name ?? from.name), seats: passengers.map((p) => p.seat),
+                }} />
               )}
             </div>
           )}
@@ -301,13 +349,13 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
           <footer className="glass flex items-center justify-between gap-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
             <div className="min-w-0" aria-live="polite">
               {limit && step === "seats" ? <p className="text-sm font-bold text-accent">{t(limit)}</p> : (
-                <p className="truncate text-sm font-semibold">{passengers.length ? t(`Seat ${passengers.map((p) => p.seat).join(", ")}`) : t("No seat selected")}</p>
+                <p className="truncate text-sm font-semibold">{paused ? t("Booking is paused") : passengers.length ? t(`Seat ${passengers.map((p) => p.seat).join(", ")}`) : t("No seat selected")}</p>
               )}
               <p className="text-xl font-extrabold tabular-nums">{rupees(total)} <span className="text-xs font-semibold text-muted">{t("+ HRTC charges")}</span></p>
             </div>
             {step === "seats" && <button type="button" disabled={!passengers.length || loading || data?.layout.cardRequired} onClick={() => { go("passengers"); track("passengers", { ...journey, n: passengers.length }); }} className="btn btn-primary shrink-0">{t("Continue")}</button>}
             {step === "passengers" && <button type="submit" form="booking" className="btn btn-primary shrink-0">{t("Review booking")}</button>}
-            {step === "summary" && <button type="button" onClick={pay} className="btn btn-primary shrink-0">{t("Pay on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button>}
+            {step === "summary" && <button type="button" onClick={pay} disabled={Boolean(paused)} className="btn btn-primary shrink-0">{t("Pay on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button>}
           </footer>
         )}
       </div>

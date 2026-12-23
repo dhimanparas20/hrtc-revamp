@@ -1,0 +1,27 @@
+name: Uptime
+
+# Opens the live site from outside every hour. GitHub may start it late.
+# Hourly uses about 740 of the 2,000 free minutes a private repository gets each month.
+# A failed run means the site did not answer, or HRTC changed a page the site reads. GitHub emails the owner.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    # Copies of the repository must not check the live site.
+    if: github.repository == 'dhimanparas20/hrtc-revamp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site to check itself
+        run: |
+          curl -fsS --retry 3 --retry-delay 15 --retry-all-errors --max-time 60 "https://www.hrtc.me/api/uptime?monitor=1" -o result.json
+          cat result.json
+          if jq -e '.alert == true' result.json > /dev/null; then
+            echo "::error::HRTC changed a page that the site reads. Search or seats may be broken."
+            exit 1
+          fi

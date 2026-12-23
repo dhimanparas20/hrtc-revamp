@@ -7,6 +7,7 @@ import {
 import { parseServiceStatus, parseTicket } from "./ticket-parsers";
 import { serviceStatusForm, ticketForm, type HrtcForm, type ServiceStatusQuery } from "./ticket-forms";
 import type { Place, SearchResult, SeatQuery, SeatResponse, ServiceStatusLookup, TicketLookup } from "./types";
+import { logHrtc, logParseFailure, type HrtcPage } from "./health-log";
 import { HRTC_BASE, HRTC_HOME, boardingUrl } from "./urls";
 
 export type HrtcErrorCode = "timeout" | "unavailable" | "changed" | "unsupported";
@@ -32,7 +33,9 @@ const SERVICES: CachePolicy = { freshMs: 30_000, staleMs: MINUTE };
 const TIMETABLE: CachePolicy = { freshMs: 6 * HOUR, staleMs: 18 * HOUR };
 const BUS_STATUS: CachePolicy = { freshMs: MINUTE, staleMs: 0 };
 
-async function request(url: string, init: RequestInit = {}): Promise<Response> {
+async function request(page: HrtcPage, url: string, init: RequestInit = {}): Promise<Response> {
+  const start = performance.now();
+  const log = (result: Parameters<typeof logHrtc>[1]) => logHrtc(page, result, performance.now() - start);
   let res: Response;
   try {
     res = await fetch(url, {
@@ -43,19 +46,23 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
     });
   } catch (cause) {
     if (cause instanceof Error && cause.name === "TimeoutError") {
+      log("timeout");
       throw new HrtcError("timeout", "HRTC took too long to respond.", { cause });
     }
+    log("unavailable");
     throw new HrtcError("unavailable", "HRTC could not be reached.", { cause });
   }
+  log(res.ok ? "ok" : "unavailable");
   if (!res.ok) throw new HrtcError("unavailable", `HRTC responded with status ${res.status}.`);
   return res;
 }
 
-async function parsed<T>(work: () => Promise<T>): Promise<T> {
+async function parsed<T>(page: HrtcPage, work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (cause) {
     if (cause instanceof HrtcParseError || cause instanceof SyntaxError) {
+      logParseFailure(page, cause instanceof HrtcParseError ? cause.message : "Not valid JSON");
       throw new HrtcError("changed", "HRTC returned a page this app does not recognise.", { cause });
     }
     throw cause;
@@ -64,25 +71,25 @@ async function parsed<T>(work: () => Promise<T>): Promise<T> {
 
 export function getOrigins(): Promise<Place[]> {
   return cached("origins", ORIGINS, () =>
-    parsed(async () => parseOrigins(await (await request(HRTC_HOME)).text())));
+    parsed("origins", async () => parseOrigins(await (await request("origins", HRTC_HOME)).text())));
 }
 
 export function getDestinations(originId: string): Promise<Place[]> {
   return cached(`destinations:${originId}`, DESTINATIONS, () =>
-    parsed(async () => {
-      const res = await request(`${HRTC_BASE}/ajax/endPlaces/load.do?startPlaceId=${originId}`);
+    parsed("destinations", async () => {
+      const res = await request("destinations", `${HRTC_BASE}/ajax/endPlaces/load.do?startPlaceId=${originId}`);
       const data: unknown = JSON.parse(await res.text());
       return Array.isArray(data) ? normalisePlaces(data) : [];
     }));
 }
 
-async function loadServices(from: string, to: string, date: string): Promise<SearchResult> {
-  return parsed(async () => {
+export async function loadServices(from: string, to: string, date: string): Promise<SearchResult> {
+  return parsed("services", async () => {
     const params = new URLSearchParams({
       txtJourneyDate: toHrtcDate(date), startPlaceId: from, endPlaceId: to,
       ajaxAction: "fw", singleLady: "", qryType: "0",
     });
-    const res = await request(`${HRTC_BASE}/forward/booking/avail/services.do?${params}`, { method: "POST" });
+    const res = await request("services", `${HRTC_BASE}/forward/booking/avail/services.do?${params}`, { method: "POST" });
     return { ...parseServices(await res.text()), fetchedAt: new Date().toISOString() };
   });
 }
@@ -96,10 +103,12 @@ export function getTimetable(from: string, to: string, date: string): Promise<Se
 }
 
 export function getSeats(q: SeatQuery, boardId?: string, dropId?: string, wantedConcession?: string): Promise<SeatResponse> {
-  return parsed(async () => {
-    const boardRes = await request(boardingUrl(q));
+  // Boarding points first, then the seat map. Each is logged under its own name.
+  return parsed("layout", async () => {
+    const boardRes = await request("boarding", boardingUrl(q));
     const cookie = boardRes.headers.getSetCookie().map((c) => c.split(";", 1)[0]).join("; ");
-    const info = parseBoarding(await boardRes.text());
+    const boardHtml = await boardRes.text();
+    const info = await parsed("boarding", async () => parseBoarding(boardHtml));
     if (info.perPassengerConcession || !info.standardConcessionId) {
       throw new HrtcError("unsupported", "This bus uses a fare type that can only be booked on HRTC.");
     }
@@ -113,7 +122,7 @@ export function getSeats(q: SeatQuery, boardId?: string, dropId?: string, wanted
       txtJourneyDate: toHrtcDate(q.date), txtReturnJourneyDate: "",
       srvcTypeCatgId: "", singleLady: "", concessionId,
     });
-    const res = await request(`${HRTC_BASE}/ajax/forward/layout/view.do?${params}`, {
+    const res = await request("layout", `${HRTC_BASE}/ajax/forward/layout/view.do?${params}`, {
       method: "POST", headers: { cookie },
     });
     return {
@@ -125,15 +134,17 @@ export function getSeats(q: SeatQuery, boardId?: string, dropId?: string, wanted
   });
 }
 
-async function submit({ action, fields }: HrtcForm): Promise<string> {
-  return (await request(action, { method: "POST", body: new URLSearchParams(fields) })).text();
+async function submit(page: HrtcPage, { action, fields }: HrtcForm): Promise<string> {
+  return (await request(page, action, { method: "POST", body: new URLSearchParams(fields) })).text();
 }
 
 export async function findTicket(ticket: string, mobile: string): Promise<TicketLookup> {
-  return parseTicket(await submit(ticketForm(ticket, mobile)));
+  const found = parseTicket(await submit("ticket", ticketForm(ticket, mobile)));
+  if (found.status === "unreadable") logParseFailure("ticket", "Ticket page not recognised");
+  return found;
 }
 
 export function getServiceStatus(q: ServiceStatusQuery): Promise<ServiceStatusLookup> {
-  const load = () => parsed(async () => parseServiceStatus(await submit(serviceStatusForm(q))));
+  const load = () => parsed("status", async () => parseServiceStatus(await submit("status", serviceStatusForm(q))));
   return q.by === "service" ? cached(`bus-status:${q.service.toUpperCase()}:${q.date}`, BUS_STATUS, load) : load();
 }

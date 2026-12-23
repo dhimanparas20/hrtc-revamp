@@ -46,7 +46,7 @@ function StopWeather({ label, name, date, weather: { data, loading } }: { label:
     ["Feels like", t(`${day.feelsMin}° to ${day.feelsMax}°`)],
     ["Rain or snow", day.rain === null ? t("Not known") : `${day.rain}%`],
     ["Wind", t(`${day.wind} km/h`)],
-    ["Sun", time(`${day.sunrise} to ${day.sunset}`)],
+    ["Daylight", time(`${day.sunrise} to ${day.sunset}`)],
   ];
   return (
     <div className="glass min-h-37 min-w-0 rounded-2xl p-4">

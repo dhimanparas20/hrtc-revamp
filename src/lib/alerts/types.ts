@@ -56,7 +56,7 @@ export interface Report extends Located {
   confirms: number;
 }
 
-export interface Feed { updates: Update[]; reports: Report[]; reporting: boolean }
+export interface Feed { updates: Update[]; reports: Report[]; reporting: boolean; /** Set by the admin while HRTC is down. */ paused?: { since: number } | null }
 
 export const reportEmoji = (r: Pick<Report, "category" | "kind">) => (r.kind === "lost" ? "🔍" : CATEGORIES[r.category].emoji);
 

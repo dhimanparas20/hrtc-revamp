@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, Settings, Ticket, TicketX } from "lucide-react";
+import { ChevronDown, CircleHelp, Settings, Ticket, TicketX } from "lucide-react";
 import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { AlertsBell } from "./alerts-bell";
 import { HeaderMenu } from "./header-menu";
@@ -32,6 +32,7 @@ export function SiteHeader() {
             trigger={<span className="flex items-center gap-1"><Ticket className="size-5 sm:hidden" aria-hidden="true" /><span className="max-sm:sr-only">{t("Services")}</span><ChevronDown className="size-4 max-sm:hidden" aria-hidden="true" /></span>}>
             <Link href="/ticket" className={MENU_LINK}><Ticket className="size-5 text-primary" aria-hidden="true" />{t("My ticket")}</Link>
             <Link href="/cancel" className={MENU_LINK}><TicketX className="size-5 text-accent" aria-hidden="true" />{t("Cancel a ticket")}</Link>
+            <Link href="/payment-help" className={MENU_LINK}><CircleHelp className="size-5 text-primary" aria-hidden="true" />{t("Paid but no ticket?")}</Link>
           </HeaderMenu>
           <LanguageToggle />
           <AlertsBell />
@@ -59,9 +60,11 @@ export function SiteFooter() {
           <li><Link href="/buses" className={style}>{t("Bus routes")}</Link></li>
           <li><Link href="/ticket" className={style}>{t("Find a ticket")}</Link></li>
           <li><Link href="/cancel" className={style}>{t("Cancel a ticket")}</Link></li>
+          <li><Link href="/payment-help" className={style}>{t("Paid but no ticket?")}</Link></li>
           <li><Link href="/alerts" className={style}>{t("Alerts")}</Link></li>
           <li><Link href="/feedback" className={style}>{t("Send feedback")}</Link></li>
           <li><Link href="/privacy" className={style}>{t("Privacy")}</Link></li>
+          <li><Link href="/uptime" className={style}>{t("Site status")}</Link></li>
           <li><a href={HRTC_HOME} target="_blank" rel="noreferrer" className={style}>{t("HRTC website")}</a></li>
         </ul>
       </div>

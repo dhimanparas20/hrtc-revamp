@@ -3,6 +3,8 @@ import { ADMIN_PREFIX, key, run, TOTALS_TTL_S, unlink, VISITOR_TTL_S } from "../
 import { todayInIndia } from "../dates";
 import { getDestinations, getOrigins } from "../hrtc/client";
 import { getRedis, warnRedis } from "../redis";
+import { FLOWS, flowKey, isStep } from "./funnels";
+import { isIgnored } from "./ignored";
 import type { ClientContext } from "../request";
 import { FUNNEL, PATHS, type Activity, type TrackedEvent } from "./events";
 
@@ -39,6 +41,11 @@ export async function record(event: TrackedEvent, from: ClientContext, now = new
   if (!redis) return;
   const today = todayInIndia(now);
   const { v, s, e, outcome } = event;
+  try {
+    if (await isIgnored(v)) return;
+  } catch (error) {
+    return warnRedis(error);
+  }
   const t = now.getTime();
   const path = event.path === undefined ? undefined : PATHS.includes(event.path) ? event.path : "Other";
   const route = await routeName(event.from, event.to);
@@ -55,7 +62,22 @@ export async function record(event: TrackedEvent, from: ClientContext, now = new
     const pair = e === "search" && route ? `${event.from}:${event.to}` : null;
     const firstToday = pair !== null && (await run(redis.multi().sadd(key("once", today, v), pair).expire(key("once", today, v), 2 * 86_400)))[0] === 1;
 
+    // Each visit counts once for each step, whatever it repeats.
+    const flows = isStep(e) ? FLOWS.flatMap((flow) => {
+      const label = { device: from.device, browser: from.browser, route }[flow];
+      return label ? [{ flow, label }] : [];
+    }) : [];
+    const seen = key("flow-seen", s);
+    const firsts = flows.length
+      ? await run(flows.reduce((q, { flow, label }) => q.sadd(seen, `${flow}|${e}|${label}`), redis.pipeline()).expire(seen, 86_400))
+      : [];
+
     const p = redis.pipeline();
+    flows.forEach(({ flow, label }, i) => {
+      if (firsts[i] !== 1) return;
+      const k = flowKey(flow, e, today);
+      p.zincrby(k, 1, label).zremrangebyrank(k, 0, -MAX_TOP - 1).expire(k, TOTALS_TTL_S);
+    });
     const total = (field: string) => p.hincrby(day, field, 1);
     const unique = (name: string, member: string) => p.pfadd(key(name, today), member).expire(key(name, today), TOTALS_TTL_S);
     const top = (dimension: Dimension, label: string | null | undefined) => {
@@ -139,5 +161,5 @@ export async function deleteVisitor(v: string): Promise<void> {
 }
 
 /** Everything analytics wrote. Admin sessions, login limits and the audit log stay. */
-export const ANALYTICS_KEYS = ["day", "visitors", "step", "top", "visitor", "timeline", "visit", "once", "searchers"].map((k) => `${ADMIN_PREFIX}${k}:*`);
+export const ANALYTICS_KEYS = ["day", "visitors", "step", "top", "visitor", "timeline", "visit", "once", "searchers", "flow", "flow-seen"].map((k) => `${ADMIN_PREFIX}${k}:*`);
 export const ANALYTICS_LISTS = ["feed", "searches", "seen", "errors"].map((k) => key(k));

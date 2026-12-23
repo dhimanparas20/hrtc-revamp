@@ -2,7 +2,9 @@ import { z } from "zod";
 import { fromThisSite, respond } from "@/lib/api";
 import { createReport, getFeed } from "@/lib/alerts/store";
 import { CATEGORY_IDS, LIMITS } from "@/lib/alerts/types";
+import { later } from "@/lib/admin/keys";
 import { clientIp } from "@/lib/request";
+import { checkIfDue } from "@/lib/uptime/checks";
 
 const id = z.union([z.literal(""), z.string().regex(/^\d{1,20}$/)]);
 const body = z.object({
@@ -15,6 +17,8 @@ const body = z.object({
 }, "Check the form and try again.");
 
 export function GET(req: Request) {
+  // Every open page asks for alerts, so visitors keep the status page current. The check runs after the reply.
+  later(checkIfDue);
   return respond(req, { cacheControl: "public, max-age=0, s-maxage=15", scope: "alerts" }, getFeed);
 }
 

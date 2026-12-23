@@ -1,16 +1,16 @@
-import * as cheerio from "cheerio/slim";
+import { load, type Nodes } from "./html";
 import { HrtcParseError } from "./parsers";
 import type { ServiceStatusLookup, TicketLeg, TicketLookup } from "./types";
 
 const clean = (s: string) => s.replace(/[\s\u00a0]+/g, " ").trim();
 const label = (s: string) => clean(s).replace(/\s*[:.]+$/, "");
 
-function rejection($: cheerio.CheerioAPI): string | null {
-  return clean($("#errorMsg").first().text()) || null;
+function rejection(page: ReturnType<typeof load>): string | null {
+  return clean(page.find("#errorMsg").first().text()) || null;
 }
 
 /** HRTC mixes three table styles in one ticket: headings above values, "label value" pairs, and "Label : value" cells. */
-function readRows($: cheerio.CheerioAPI, root: Parameters<cheerio.CheerioAPI>[0]): TicketLeg {
+function readRows(root: Nodes): TicketLeg {
   const details: [string, string][] = [];
   const passengers: TicketLeg["passengers"] = [];
   const add = (name: string, value: string) => {
@@ -20,12 +20,11 @@ function readRows($: cheerio.CheerioAPI, root: Parameters<cheerio.CheerioAPI>[0]
   let inPassengers = false;
 
   // Only innermost rows hold data. The row with the h2 is the title.
-  $(root).find("tr").filter((_, tr) => $(tr).find("tr, h2").length === 0).each((_, tr) => {
-    const cells = $(tr).children("td").toArray().map((td) => {
-      const cell = $(td);
+  root.find("tr").toArray().filter((tr) => tr.find("tr, h2").length === 0).forEach((tr) => {
+    const cells = tr.children("td").toArray().map((cell) => {
       return { text: clean(cell.text()), value: clean(cell.find(".tktBoldTxt").text()), hasInner: cell.find(".tktBoldTxt").length > 0, bold: cell.hasClass("tktBoldTxt"), heading: cell.hasClass("formlabel") };
     });
-    if ($(tr).hasClass("headerRow")) {
+    if (tr.hasClass("headerRow")) {
       inPassengers = cells.some((c) => /passenger name/i.test(c.text));
       headings = cells.map((c) => c.text.toLowerCase());
       return;
@@ -56,10 +55,10 @@ function readRows($: cheerio.CheerioAPI, root: Parameters<cheerio.CheerioAPI>[0]
 }
 
 export function parseTicket(html: string): TicketLookup {
-  const $ = cheerio.load(html);
-  const legs = $("[id^=TktPrintDivID]").toArray().map((el): TicketLeg => ({
-    ...readRows($, el),
-    title: clean($(el).find("h2").first().text()) || "Ticket",
+  const page = load(html);
+  const legs = page.find("[id^=TktPrintDivID]").toArray().map((el): TicketLeg => ({
+    ...readRows(el),
+    title: clean(el.find("h2").first().text()) || "Ticket",
   }));
   // A partial ticket would mislead, so anything short of one is handed to HRTC.
   const complete = legs.length > 0 && legs.every((leg) => {
@@ -67,16 +66,16 @@ export function parseTicket(html: string): TicketLookup {
     return has(/^source/i) && has(/^destination/i) && has(/journey date/i) && leg.passengers.length > 0;
   });
   if (complete) return { status: "found", legs };
-  const message = rejection($);
+  const message = rejection(page);
   return message ? { status: "rejected", message } : { status: "unreadable" };
 }
 
 export function parseServiceStatus(html: string): ServiceStatusLookup {
-  const $ = cheerio.load(html);
-  const message = rejection($);
+  const page = load(html);
+  const message = rejection(page);
   if (message) return { status: "rejected", message };
-  const table = $("table.printborderTd").first();
-  const details = table.length ? readRows($, table).details : [];
+  const table = page.find("table.printborderTd").first();
+  const details = table.length ? readRows(table).details : [];
   if (!details.some(([name]) => /service status/i.test(name))) throw new HrtcParseError("Service status not found");
   return { status: "found", details };
 }

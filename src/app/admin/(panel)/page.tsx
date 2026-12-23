@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bars, Columns, countryName, num, PageHead, Panel, percent, Stat, Tabs } from "@/components/admin/ui";
-import { AutoRefresh } from "@/components/admin/forms";
+import { ActionButton, AutoRefresh } from "@/components/admin/forms";
+import { pauseAction } from "@/app/admin/actions";
+import { getPause } from "@/lib/alerts/store";
+import { Moment } from "@/components/times";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getVisitorStats } from "@/lib/analytics/stats";
 import { getOverview, RANGES, toRange } from "@/lib/analytics/read";
@@ -12,7 +15,7 @@ export const metadata: Metadata = { title: "Overview" };
 export default async function OverviewPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const range = toRange((await searchParams).days);
-  const [o, stats] = await Promise.all([getOverview(range), getVisitorStats()]);
+  const [o, stats, pause] = await Promise.all([getOverview(range), getVisitorStats(), getPause()]);
   const n = (field: string) => o.now[field] ?? 0;
   const before = (value: number) => `${range === 1 ? "Yesterday" : `Previous ${range} days`}: ${num(value)}`;
   const was = (field: string) => before(o.before[field] ?? 0);
@@ -24,6 +27,10 @@ export default async function OverviewPage({ searchParams }: PageProps<"/admin">
         <AutoRefresh seconds={30} />
         <a href={`/admin/export?type=daily&days=${range}`} className="btn raised-sm text-sm">Export CSV</a>
       </PageHead>
+      <section aria-label="Booking" className={`mb-5 flex flex-wrap items-center justify-between gap-3 raised rounded-2xl p-4 ${pause ? "outline-2 outline-accent" : ""}`}>
+        <p className="font-semibold">{pause ? <><b className="text-accent">Booking is paused</b> since <Moment t={pause.since} />. Every page shows a banner.</> : <><b>Booking is open.</b> <span className="text-muted">Pause it when HRTC is down. Visitors see a banner and cannot choose seats.</span></>}</p>
+        <ActionButton action={pauseAction} values={{ on: pause ? "0" : "1" }} confirm={pause ? undefined : "Pause booking for everyone?"} danger={!pause}>{pause ? "Resume booking" : "Pause booking"}</ActionButton>
+      </section>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Stat label="Online now" value={num(o.online)} note="Active in 5 minutes" />
         {stats && <Stat label="Visitors today" value={num(stats.today)} note="India time" />}

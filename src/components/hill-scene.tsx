@@ -24,18 +24,21 @@ function Peaks() {
   const snow = top.map(([x, y], i) => [x, n(y + Math.max(0, 172 - y) * (i % 2 ? 0.75 : 0.32) + (y < 172 ? next() * 9 : 0))] as const);
   const crests = top.filter(([, y], i) => i > 1 && i < top.length - 2 && y < 160 && y <= top[i - 1]![1] && y <= top[i + 1]![1]);
   return (
-    <svg viewBox={`0 0 ${W} 340`}>
+    <>
       <path d={`M${line(top)}V340H0Z`} fill="url(#hs-peak)" />
       <path d={`M${line(top)}L${line([...snow].reverse())}Z`} fill="var(--hs-snow)" />
       {crests.map(([x, y]) => (
         <path key={x} d={`M${x} ${y}l10 26-7 20 18 30-9 26 26 44 60 60h52L${x + 70} ${y + 104}l-22-34-16-34z`} fill="var(--hs-shade)" opacity=".28" />
       ))}
-    </svg>
+    </>
   );
 }
 
-function Deodar({ x, y, h }: { x: number; y: number; h: number }) {
-  return <use href="#hs-deodar" transform={`translate(${n(x)} ${n(y)}) scale(${(h / 100).toFixed(2)})`} />;
+/** `fine` marks detail that small screens leave out. */
+const fine = (yes: boolean) => (yes ? "hs-fine" : undefined);
+
+function Deodar({ x, y, h, className }: { x: number; y: number; h: number; className?: string }) {
+  return <use className={className} href="#hs-deodar" transform={`translate(${n(x)} ${n(y)}) scale(${(h / 100).toFixed(2)})`} />;
 }
 
 function Hills() {
@@ -43,15 +46,15 @@ function Hills() {
   const top = Array.from({ length: 81 }, (_, i) => [i * 20, n(height((i % 80) * 20))] as const);
   const next = noise(23);
   return (
-    <svg viewBox={`0 0 ${W} 260`}>
+    <>
       <path d={`M${line(top)}V260H0Z`} fill="url(#hs-hill)" />
       {[34, 58, 82, 106].map((d) => (
         <path key={d} d={`M${line(top.map(([x, y]) => [x, n(y + d + 7 * Math.sin((x / W) * Math.PI * 10 + d))] as const))}`} fill="none" stroke="var(--hs-terrace)" strokeWidth="6" opacity=".5" />
       ))}
       <g fill="var(--hs-forest)">
-        {Array.from({ length: 80 }, (_, i) => { const x = 15 + next() * 1570; return <Deodar key={i} x={x} y={height(x) + 6 + next() * 70} h={22 + next() * 24} />; })}
+        {Array.from({ length: 80 }, (_, i) => { const x = 15 + next() * 1570; return <Deodar key={i} className={fine(i % 2 === 1)} x={x} y={height(x) + 6 + next() * 70} h={22 + next() * 24} />; })}
       </g>
-    </svg>
+    </>
   );
 }
 
@@ -76,7 +79,7 @@ function Village() {
   const top = Array.from({ length: 81 }, (_, i) => [i * 20, n(height((i % 80) * 20))] as const);
   const next = noise(41);
   return (
-    <svg viewBox={`0 0 ${W} 230`}>
+    <>
       <g fill="var(--hs-deodar)">
         {([[330, 120], [368, 88], [560, 76], [596, 112], [1130, 124], [1168, 96], [1430, 108], [1392, 82]] as const).map(([x, h]) => <Deodar key={x} x={x} y={height(x) + 14} h={h} />)}
       </g>
@@ -91,42 +94,42 @@ function Village() {
       <House x={1215} y={0} s={1.05} roof="#3f7fa6" />
       <House x={1310} y={52} s={0.8} roof="#a8452c" wall="#d8c39a" />
       <g fill="var(--hs-bush)">
-        {Array.from({ length: 46 }, (_, i) => { const x = 20 + next() * 1560, r = 9 + next() * 15; return <circle key={i} cx={n(x)} cy={n(height(x) + 26 + next() * 120)} r={n(r)} />; })}
+        {Array.from({ length: 46 }, (_, i) => { const x = 20 + next() * 1560, r = 9 + next() * 15; return <circle key={i} className={fine(i % 2 === 1)} cx={n(x)} cy={n(height(x) + 26 + next() * 120)} r={n(r)} />; })}
       </g>
       <g fill="var(--hs-deodar)">
         {([[70, 130], [250, 104], [700, 134], [742, 100], [1040, 118], [1520, 140]] as const).map(([x, h]) => <Deodar key={x} x={x} y={height(x) + 78} h={h} />)}
       </g>
-    </svg>
+    </>
   );
 }
 
 function Roadside() {
   const next = noise(77);
   return (
-    <svg viewBox={`0 0 ${W} 64`}>
+    <>
       <path d="M0 40H1600V64H0z" fill="var(--hs-verge)" />
-      {Array.from({ length: 90 }, (_, i) => { const x = n(8 + next() * 1580); return <path key={i} d={`M${x} 46l3-${n(8 + next() * 9)} 3 ${n(8 + next() * 4)} 4-10 2 12z`} fill="var(--hs-bush)" />; })}
+      {Array.from({ length: 90 }, (_, i) => { const x = n(8 + next() * 1580); return <path key={i} className={fine(i % 3 > 0)} d={`M${x} 46l3-${n(8 + next() * 9)} 3 ${n(8 + next() * 4)} 4-10 2 12z`} fill="var(--hs-bush)" />; })}
       {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${i * 100 + 46} 22h8v30h-8z`} fill="var(--hs-post)" />)}
       <path d="M0 18h1600v15H0z" fill="var(--hs-rail)" />
       <path d="M0 24h1600v3H0z" fill="#000" opacity=".28" /><path d="M0 18h1600v2.5H0z" fill="#fff" opacity=".6" />
       {/* Painted kilometre stone */}
       <path d="M842 56V24q0-12 13-12t13 12v32z" fill="#f6f3e8" /><path d="M842 27v-3q0-12 13-12t13 12v3z" fill="#e9b52b" />
-    </svg>
+    </>
   );
 }
 
 function Bushes() {
   const next = noise(97);
   return (
-    <svg viewBox={`0 0 ${W} 110`}>
+    <>
       <path d="M0 88Q200 78 400 88T800 88T1200 88T1600 88V110H0z" fill="var(--hs-front)" />
       {[90, 420, 690, 1090, 1370].map((x) => (
         <g key={x} fill="var(--hs-front)">
           {Array.from({ length: 13 }, (_, i) => <circle key={i} cx={n(x + (next() - 0.5) * 150)} cy={n(94 - next() * 34)} r={n(13 + next() * 14)} />)}
-          <g fill="var(--hs-front-lit)">{Array.from({ length: 8 }, (_, i) => <circle key={i} cx={n(x + (next() - 0.5) * 110)} cy={n(76 - next() * 22)} r={n(6 + next() * 8)} />)}</g>
+          <g className="hs-fine" fill="var(--hs-front-lit)">{Array.from({ length: 8 }, (_, i) => <circle key={i} cx={n(x + (next() - 0.5) * 110)} cy={n(76 - next() * 22)} r={n(6 + next() * 8)} />)}</g>
         </g>
       ))}
-    </svg>
+    </>
   );
 }
 
@@ -137,11 +140,20 @@ function Clouds() {
       <path d="M12 92q-34-4-30-30 14 18 44 14 22 10 48-2 26 12 52 0 22 6 46-8 0 24-28 26z" fill="var(--hs-cloud-shade)" />
     </g>
   );
-  return <svg viewBox={`0 0 ${W} 300`}>{[cloud(60, 130, 1), cloud(420, 40, 0.6), cloud(760, 150, 0.8), cloud(1120, 30, 1.25), cloud(1400, 170, 0.6)]}</svg>;
+  return <>{[cloud(60, 130, 1), cloud(420, 40, 0.6), cloud(760, 150, 0.8), cloud(1120, 30, 1.25), cloud(1400, 170, 0.6)]}</>;
 }
 
-function Strip({ name, children }: { name: string; children: ReactNode }) {
-  return <div className={`hs-strip hs-${name}`}>{children}{children}{children}</div>;
+/** The drawing is sent once, and the other two tiles point at it. Phones need only two tiles. */
+function Strip({ name, height, children }: { name: string; height: number; children: ReactNode }) {
+  const box = `0 0 ${W} ${height}`;
+  const id = `hs-${name}-tile`;
+  return (
+    <div className={`hs-strip hs-${name}`}>
+      <svg viewBox={box}><g id={id}>{children}</g></svg>
+      <svg viewBox={box}><use href={`#${id}`} /></svg>
+      <svg viewBox={box} className="hs-wide"><use href={`#${id}`} /></svg>
+    </div>
+  );
 }
 
 type Hair = "bun" | "long" | "short" | "scarf" | "cap";
@@ -256,14 +268,14 @@ export function HillScene() {
       </svg>
       <div className="hs-stars" />
       <div className="hs-sun" />
-      <Strip name="clouds"><Clouds /></Strip>
-      <Strip name="peaks"><Peaks /></Strip>
-      <Strip name="hills"><Hills /></Strip>
-      <Strip name="village"><Village /></Strip>
-      <Strip name="rail"><Roadside /></Strip>
+      <Strip name="clouds" height={300}><Clouds /></Strip>
+      <Strip name="peaks" height={340}><Peaks /></Strip>
+      <Strip name="hills" height={260}><Hills /></Strip>
+      <Strip name="village" height={230}><Village /></Strip>
+      <Strip name="rail" height={64}><Roadside /></Strip>
       <div className="hs-road"><div className="hs-dashes" /></div>
       <Bus />
-      <Strip name="bushes"><Bushes /></Strip>
+      <Strip name="bushes" height={110}><Bushes /></Strip>
     </>
   );
 }

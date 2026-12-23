@@ -13,6 +13,21 @@ export function UrgentNotices() {
   return <div className="mx-auto mt-6 grid max-w-6xl gap-4 px-4 sm:px-6" role="status">{urgent.map((u) => <UpdateCard key={u.id} update={u} />)}</div>;
 }
 
+/** On every public page while the admin has paused booking. */
+export function PausedNotice() {
+  const { t } = useLang();
+  const paused = useAlerts().feed?.paused;
+  if (!paused) return null;
+  return (
+    <div role="alert" className="mx-auto mt-3 max-w-6xl px-3">
+      <div className="flex items-start gap-3 rounded-2xl bg-accent px-4 py-3 text-bg">
+        <span className="text-xl leading-tight" aria-hidden="true">⏸️</span>
+        <p className="font-semibold"><b>{t("Booking is paused.")}</b> {t("HRTC's website is not working properly right now. You can still look up buses. Please try booking again later.")}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Alerts about this route or one of its buses. */
 export function RouteNotices({ from, to, buses }: { from: Place; to: Place; buses: string[] }) {
   const { t } = useLang();

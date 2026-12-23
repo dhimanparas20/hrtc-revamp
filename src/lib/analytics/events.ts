@@ -18,6 +18,7 @@ export const EVENTS = {
   alerts: "Opened alerts",
   report: "Reported an issue",
   feedback: "Sent feedback",
+  share: "Shared a bus on WhatsApp",
 } as const;
 export type EventName = keyof typeof EVENTS;
 const names = Object.keys(EVENTS) as [EventName, ...EventName[]];
@@ -28,7 +29,7 @@ export const FUNNEL = [
   ["passengers", "Picked a seat"], ["summary", "Reviewed booking"], ["pay", "Went to HRTC to pay"],
 ] as const satisfies [EventName, string][];
 
-export const PATHS = ["/", "/search", "/ticket", "/cancel", "/alerts", "/privacy", "/feedback", "/buses", ...ROUTES.map((r) => `/buses/${r.slug}`)];
+export const PATHS = ["/", "/search", "/ticket", "/cancel", "/alerts", "/privacy", "/feedback", "/payment-help", "/uptime", "/buses", ...ROUTES.map((r) => `/buses/${r.slug}`)];
 
 const id = z.string().regex(/^\d{1,20}$/);
 

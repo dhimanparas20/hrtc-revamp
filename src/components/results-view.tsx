@@ -15,6 +15,8 @@ import { rememberTrip } from "@/lib/recent";
 import type { WeatherReport } from "@/lib/weather/types";
 import { RouteNotices } from "./alert-notices";
 import { BusCard } from "./bus-card";
+import { DateStrip } from "./date-strip";
+import { NoBuses } from "./no-buses";
 import { ResultFilters } from "./result-filters";
 import { RouteSheet } from "./route-sheet";
 import { SearchForm } from "./search-form";
@@ -40,8 +42,8 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
 
   useEffect(() => rememberTrip(trip), [trip]);
 
-  function changeDay(days: number) {
-    const next = addDays(date, days);
+  const changeDay = (days: number) => goTo(addDays(date, days));
+  function goTo(next: string) {
     const updated = isReturn
       ? { ...trip, returnDate: next }
       : { ...trip, date: next, returnDate: trip.returnDate && trip.returnDate < next ? next : trip.returnDate };
@@ -72,6 +74,7 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
             <button type="button" aria-label={t("Next day")} disabled={!canGo(1)} onClick={() => changeDay(1)} className="raised-sm grid size-11 place-items-center rounded-xl disabled:opacity-40"><ChevronRight className="size-5" /></button>
           </div>
         </div>
+        <DateStrip date={date} today={today} earliest={isReturn ? trip.date : today} onPick={goTo} />
         {editing && <div className="mt-4 border-t border-line pt-5"><SearchForm today={today} initial={trip} /></div>}
       </div>
 
@@ -146,6 +149,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
       <>
         <RouteNotices from={from} to={to} buses={[]} />
         <Message title="No buses on this date" text={data.notice ?? t("HRTC has no online services for this route and date. Try another day or a nearby stop.")} />
+        <NoBuses from={from} to={to} date={date} />
       </>
     );
   }
@@ -162,7 +166,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
             <div key={g.label} className="mb-7 last:mb-0">
               {g.label && <h2 className="mb-3 text-lg font-bold">{time(g.label)} <span className="font-sans text-sm font-semibold text-muted">{t(`${g.total} ${g.total === 1 ? "bus" : "buses"}`)}</span></h2>}
               <ul className="grid gap-5">
-                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} viewing={viewing[s.serviceId] ?? 0} date={date} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} onMap={() => setMapFor(s)} /></li>)}
+                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} from={from} to={to} viewing={viewing[s.serviceId] ?? 0} date={date} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} onMap={() => setMapFor(s)} /></li>)}
               </ul>
             </div>
           ))}

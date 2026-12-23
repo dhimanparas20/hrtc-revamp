@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Each step runs even when an earlier one failed, so one push shows every problem.
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Known vulnerabilities
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev --audit-level=high

@@ -1,4 +1,4 @@
-import * as cheerio from "cheerio/slim";
+import { load } from "./html";
 import type {
   BoardingInfo, BusKind, BusService, Place, Seat, SeatLayout, SeatStatus, StopOption,
 } from "./types";
@@ -52,22 +52,21 @@ function busKind(code: string, type: string): BusKind {
 }
 
 export function parseServices(html: string): { services: BusService[]; notice: string | null } {
-  const $ = cheerio.load(html);
+  const page = load(html);
   // Every genuine result page has this grid, even with no buses in it.
-  const notice = clean($.root().text()).match(/Advance reservation is allowed[^.]*\./i)?.[0] ?? null;
-  if ($("#ForwardResults").length === 0 && !notice && !/ACTIVEFILTERS/.test(html)) {
+  const notice = clean(page.text()).match(/Advance reservation is allowed[^.]*\./i)?.[0] ?? null;
+  if (page.find("#ForwardResults").length === 0 && !notice && !/ACTIVEFILTERS/.test(html)) {
     throw new HrtcParseError("Service list not recognised");
   }
 
-  const services = $(".rSetForward").toArray().map((el): BusService => {
-    const row = $(el);
+  const services = page.find(".rSetForward").toArray().map((row): BusService => {
     const args = quoted(row.find("[name=SrvcSelectBtnForward]").attr("onclick") ?? "");
     const trackId = row.find("a.srvceNO").attr("onclick")?.match(/'(\d{6,})'/)?.[1];
     const serviceId = args[1] ?? trackId;
     const departure = clean(row.find(".StrtTm").first().text());
     if (!serviceId || !departure) throw new HrtcParseError("Service row not recognised");
 
-    const typeEl = row.find(".bustype").first().clone();
+    const typeEl = row.find(".bustype").first();
     const depot = clean(typeEl.find("p").text()).replace(/^Depot:\s*/i, "");
     typeEl.find("p").remove();
     const busType = clean(typeEl.text());
@@ -96,11 +95,11 @@ export function parseServices(html: string): { services: BusService[]; notice: s
 }
 
 export function parseBoarding(html: string): BoardingInfo {
-  const $ = cheerio.load(html);
+  const page = load(html);
   const stops = (selector: string): StopOption[] =>
-    $(`${selector} option`).toArray().flatMap((el) => {
-      const id = $(el).attr("value") ?? "";
-      const text = clean($(el).text());
+    page.find(`${selector} option`).toArray().flatMap((el) => {
+      const id = el.attr("value") ?? "";
+      const text = clean(el.text());
       const match = text.match(/^(.*?)\s*-\s*(\d{1,2}:\d{2})$/);
       return /^\d+$/.test(id) ? [{ id, name: match?.[1] ?? text, time: match?.[2] ?? "" }] : [];
     });
@@ -108,8 +107,8 @@ export function parseBoarding(html: string): BoardingInfo {
   const dropping = stops("#ForwardDroppingId");
   if (!boarding.length || !dropping.length) throw new HrtcParseError("Boarding points not found");
   // Other concessions have rules of their own, such as women only, so they are left to HRTC.
-  const concessions = $("#concessionId option").toArray()
-    .map((el) => ({ id: $(el).attr("value") ?? "", name: clean($(el).text()) }))
+  const concessions = page.find("#concessionId option").toArray()
+    .map((el) => ({ id: el.attr("value") ?? "", name: clean(el.text()) }))
     .filter((c) => /^\d+$/.test(c.id) && /^(no discount|smart card|samman card)$/i.test(c.name))
     .sort((a, b) => Number(/no discount/i.test(b.name)) - Number(/no discount/i.test(a.name)));
   const standard = concessions.find((c) => /no discount/i.test(c.name));
@@ -118,7 +117,7 @@ export function parseBoarding(html: string): BoardingInfo {
     dropping,
     standardConcessionId: standard?.id ?? null,
     concessions,
-    perPassengerConcession: $("#paxConcessionAllowed").attr("value") === "true",
+    perPassengerConcession: page.find("#paxConcessionAllowed").attr("value") === "true",
   };
 }
 
@@ -138,19 +137,19 @@ function seatStatus(className: string, clickable: boolean): SeatStatus {
 }
 
 export function parseLayout(html: string): SeatLayout {
-  const $ = cheerio.load(html);
-  const field = (name: string) => $(`input[name="${name}"]`).first().attr("value") ?? "";
+  const page = load(html);
+  const field = (name: string) => page.find(`input[name="${name}"]`).first().attr("value") ?? "";
   const rows = toNumber(field("rows"));
   const columns = toNumber(field("columns"));
   if (!rows || !columns) throw new HrtcParseError("Seat layout not found");
 
   let wholeVehicle = false;
-  const seats = $("td[id]").toArray().flatMap((el): Seat[] => {
-    const id = $(el).attr("id") ?? "";
-    const className = $(el).attr("class") ?? "";
+  const seats = page.find("td[id]").toArray().flatMap((el): Seat[] => {
+    const id = el.attr("id") ?? "";
+    const className = el.attr("class") ?? "";
     const index = Number(id.match(/^Forward(\d+)$/)?.[1]);
     if (!index || !/(seat|blocked)class/i.test(className)) return [];
-    const args = quoted($(el).attr("onclick") ?? "");
+    const args = quoted(el.attr("onclick") ?? "");
     const clickable = args.length >= 5;
     // HRTC books these vehicles as a whole instead of seat by seat.
     if (clickable && args[5] && args[5] === field("serviceTypeId")) wholeVehicle = true;
@@ -174,10 +173,10 @@ export function parseLayout(html: string): SeatLayout {
     columns,
     levels: Math.max(...seats.map((s) => s.level)) + 1,
     seats,
-    maxPassengers: Math.max(1, toNumber($("input[name=maxPassengerAllowed]").last().attr("value")) || 6),
-    cancellationNote: clean($(".dynFrTxtCs").first().text()) || null,
+    maxPassengers: Math.max(1, toNumber(page.find("input[name=maxPassengerAllowed]").last().attr("value")) || 6),
+    cancellationNote: clean(page.find(".dynFrTxtCs").first().text()) || null,
     concessionPercent: toNumber(field("concessionPercent")) || 0,
-    cardRequired: $("input[name^=cardNumber]").length > 0 || $("input[id^=passCardRequired]").attr("value") === "Y",
+    cardRequired: page.find("input[name^=cardNumber]").length > 0 || page.find("input[id^=passCardRequired]").attr("value") === "Y",
     supported: !wholeVehicle,
     formFields: Object.fromEntries(FORM_FIELDS.map((name) => [name, field(name)])),
   };

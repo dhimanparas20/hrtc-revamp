@@ -64,7 +64,9 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 - Grouping by bus type, depot, departure or arrival time. Results load 20 at a time.
 - Popular routes on the home page, from what people searched that day, and the visitor's own last three searches. Those stay in their browser.
 - Timetable pages for popular routes, such as `/buses/shimla-to-delhi`.
-- Previous and next day buttons.
+- A strip of nearby dates above the results.
+- When a date has no buses: the nearest days that have them, and connections with one change at Shimla, Mandi, Chandigarh, Kullu, Hamirpur or Una.
+- One tap shares a bus on WhatsApp with its time, fare and a link.
 
 **Route maps (beta)**
 - A View route button on each bus opens a map with its start, via towns and end, joined along the roads.
@@ -80,10 +82,13 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 - Live seat map showing available, booked and ladies seats.
 - Boarding and drop-off point selection, with an optional alternate boarding point.
 - Passenger details are checked before anything is sent.
+- An optional tick box remembers passengers on that device. The server never receives them.
 - A summary of the journey, passengers and fare to check before paying.
 - The booking opens on HRTC's payment page in a new tab.
 
 **After booking**
+- **Calendar:** add the trip to Google, Apple or another calendar, without names or contact details.
+- **Paid but no ticket:** steps, email details and helplines from HRTC at `/payment-help`.
 - **Find my ticket:** look up a ticket by ticket and mobile number, then print it or save it as a PDF.
 - **Payment status:** check a payment by OB reference, mobile number or email. This opens on HRTC.
 - **Bus status:** see HRTC's status for a service number or ticket.
@@ -100,6 +105,10 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 
 **Admin**
 - Visitors, searches, booking steps, live activity, alert review, cache tools and system status at `/admin`.
+- Booking steps by route, device and browser, HRTC health by day, address limits, a pause booking button and a switch to leave out your own visits.
+
+**Status**
+- `/uptime` shows whether HRTC, bus search and seat maps work, recent problems, test results and the latest release.
 
 **Interface**
 - A live India time clock in the header.
@@ -121,7 +130,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 | Framework | Next.js 16 (App Router), React 19 |
 | Language | TypeScript 6 |
 | Styling | Tailwind CSS 4, CSS custom properties |
-| HTML parsing | Cheerio (`cheerio/slim`) |
+| HTML parsing | htmlparser2, css-select, domutils |
 | Validation | Zod 4 |
 | Cache | In memory, with optional Redis through ioredis |
 | Admin, analytics and alerts | Redis (required for these) |
@@ -160,6 +169,7 @@ Every setting is optional for searching and booking. The admin panel, analytics 
 | `ADMIN_EMAIL` | empty | Google accounts allowed into `/admin`, separated by commas. |
 | `GOOGLE_CLIENT_ID` | empty | Google OAuth client ID. Sign-in stays off until all three are set. |
 | `GOOGLE_CLIENT_SECRET` | empty | Secret for that client. |
+| `GITHUB_TOKEN` | empty | Shows release and test results on `/uptime`. Use a fine-grained token for this repository with read access to Actions and Commit statuses. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | made automatically | Keys for browser notifications. Kept in Redis when not set. If they change, each browser signs up again on its next visit to Alerts |
 | `SITE_URL` | `https://www.hrtc.me` | Public address for canonical links, the sitemap and share images. Read at build time. |
 | `GOOGLE_SITE_VERIFICATION` | empty | Code from Google Search Console |
@@ -280,9 +290,11 @@ Sign-in is with Google only.
 
 | Page | What it does |
 |---|---|
-| Overview | Visitors, searches, booking steps, top routes, routes with no buses, devices, places and sources for 1, 7, 30 or 90 days. CSV export |
-| Visitors | Each visitor with IP address, place, device details and a timeline. Delete one, or export the list |
+| Overview | Visitors, searches, booking steps, top routes, routes with no buses, devices, places and sources for 1, 7, 30 or 90 days. CSV export. Pause or resume booking |
+| Visitors | Each visitor with IP address, place, device details and a timeline. Delete one, leave one out of the counts, or slow or block its address for up to a week. Export the list |
 | Searches | Every route with searches, people, no-bus results, seats opened and pay clicks. Top stops, travel dates, weekdays and hours. A log of the last 10,000 searches. CSV export |
+| Funnel | Visits at each booking step by device, browser and route, with the biggest drop marked |
+| HRTC health | Success rate and reply time by day, results for each kind of page, and pages that could not be read |
 | Activity | The last 1,000 actions, refreshed live |
 | Alerts | Post alerts by level, route and duration. Review, check, take down or delete reports |
 | Feedback | Read messages, mark them as done or delete them |
@@ -314,6 +326,7 @@ These routes serve the interface. They are not a public API and may change.
 | `GET /api/places` | none | Starting stops |
 | `GET /api/places/{id}/destinations` | Stop ID | Destinations from that stop |
 | `GET /api/services` | `from`, `to`, `date` (YYYY-MM-DD) | Buses |
+| `GET /api/alternatives` | `from`, `to`, `date`, `kind` (`days` or `hubs`) | Nearby days with buses, or connections with one change |
 | `GET /api/seats` | Bus identifiers from a search result | Stops and live seat map |
 | `GET /api/weather` | `place` (stop ID), `date` | Forecast, `too-early` or `unknown-place` |
 | `GET /api/route-map` | `origin`, `destination`, `via`, `from`, `to` (names from a search result) | Stops, road line and unplaced towns |
@@ -331,6 +344,7 @@ These routes serve the interface. They are not a public API and may change.
 | `GET /api/stats` | none | Visitors online now and today. `null` without Redis |
 | `GET /api/viewing?date=` | Travel date | How many people have each bus open now |
 | `POST /api/viewing` | Date, bus and random ID | Nothing |
+| `GET /api/uptime` | none | Runs a status check when one is due |
 | `GET /api/health` | none | `ok` and the cache in use |
 
 Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
@@ -338,6 +352,7 @@ Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `invalid` | Input failed validation |
+| 403 | `blocked` | The admin has limited this address for now |
 | 422 | `unsupported` | HRTC sells this fare type only on its own site |
 | 429 | `rate_limited` | Too many requests from one IP. Limits for each kind are in `src/lib/api.ts` |
 | 502 | `unavailable`, `changed` | HRTC is down, or its page was not recognised |
@@ -351,7 +366,7 @@ src/
     api/                Route handlers
     admin/              Sign-in, panel pages, actions, CSV export
     buses/              Route timetable pages
-    search/ ticket/ cancel/ alerts/ feedback/ privacy/
+    search/ ticket/ cancel/ alerts/ feedback/ privacy/ payment-help/ uptime/
     sitemap.ts robots.ts manifest.ts llms.txt/ opengraph-image.tsx
   components/           Interface components
     admin/              Panel charts, forms and navigation
@@ -359,6 +374,8 @@ src/
     hrtc/               Everything that knows about HRTC
       client.ts         Server requests and cache TTLs
       parsers.ts        Stops, buses, boarding points, seat maps
+      html.ts           Finds elements in HRTC's pages
+      health-log.ts     Counts requests and unreadable pages
       ticket-parsers.ts Tickets and bus status
       ticket-forms.ts   Field lists for HRTC's ticket forms
       handoff.ts        Booking validation and handoff
@@ -371,6 +388,8 @@ src/
     alerts/             Report rules and storage
     push/               Browser notifications
     feedback/           Feedback rules and storage
+    uptime/             Status checks and release results
+    connections.ts share.ts calendar.ts saved-passengers.ts
     routes.ts seo.ts    Route pages, metadata and structured data
     api.ts              Input schemas and error responses
     cache.ts redis.ts rate-limit.ts
@@ -391,6 +410,10 @@ npm run build
 ```
 
 Tests use saved HRTC pages in `tests/fixtures`, so they need no network. They cover parsing, booking validation, the handoff, ticket forms, caching and Redis failure. Fixtures contain no real passenger data.
+
+GitHub Actions runs the tests, types, lint, build and `npm audit` on every push. A second workflow opens the live site every hour and fails when it does not answer or when HRTC changes a page.
+
+Vercel deploys without waiting for the tests. To make it wait, turn on Deployment Checks in the Vercel project.
 
 ## Deployment
 
