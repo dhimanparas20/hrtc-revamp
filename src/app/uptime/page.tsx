@@ -32,7 +32,7 @@ function Bars({ days, part }: { days: DayTotals[]; part: Part }) {
           return <span key={d.date} title={`${formatDate(d.date)}: ${good + bad ? `${good} of ${good + bad} checks passed` : "no checks"}`} className={`min-w-0 flex-1 rounded-sm ${colour}`} />;
         })}
       </div>
-      <p className="mt-2 text-sm text-muted">{all ? <T>{`${((up / all) * 100).toFixed(1)}% of ${all} checks passed in 30 days`}</T> : <T>No checks yet.</T>}</p>
+      <p className="mt-2 text-sm text-muted">{all ? <T>{`${Number(((up / all) * 100).toFixed(1))}% of ${all} checks passed in 30 days`}</T> : <T>No checks yet.</T>}</p>
     </>
   );
 }

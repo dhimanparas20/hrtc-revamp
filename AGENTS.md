@@ -34,6 +34,10 @@ The code is proprietary. See [LICENSE](LICENSE).
 
 Before calling a change done, run tests, types, lint and build. `typecheck` runs `next typegen` first because `PageProps` comes from generated types. Running `tsc` alone on a clean checkout fails.
 
+GitHub Actions (`.github/workflows/ci.yml`, job `checks`) runs the same commands and `npm audit` on every push. Vercel waits for that job before a release goes live, so a failing test keeps the old version online. Do not rename the job without updating Deployment Checks in Vercel.
+
+Open the development server at `localhost`, not `127.0.0.1`, which Next.js blocks.
+
 ## Architecture
 
 ```text
@@ -79,6 +83,9 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/components/clock.ts`, `times.tsx` | The 12-hour (default) and 24-hour choice, and how times are shown |
 | `src/components/language.tsx` | The language switch, `useLang()` and `<T>` |
 | `src/lib/i18n/` | Hindi text (`hindi.ts`), place names (`places.ts`) and the lookup (`translate.ts`) |
+| `src/components/no-buses.tsx`, `date-strip.tsx` | Other days and connections for an empty search, and the dates above results |
+| `src/lib/share.ts`, `calendar.ts` | WhatsApp message and calendar entry for one bus |
+| `src/lib/admin/hrtc-report.ts` | Daily success rate and reply time for the HRTC health page |
 | `src/components/seat-sheet.tsx` | Seats, passengers, summary and handoff steps |
 | `src/components/booking-summary.tsx` | Final check before HRTC opens |
 | `src/components/ticket-tools.tsx` | Ticket, payment and bus status tabs |
@@ -150,6 +157,7 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 - Public report data goes through `publicReport`, which removes contacts, replies and flags.
 - Name the HRTC page in every `request()` and `parsed()` call, so the HRTC health page stays complete.
 - An address limit must always end by itself, and must never cover alerts or feedback. Mobile networks share one address between many people.
+- `getPause` reaches every page through `/api/alerts`. While it is set, seats and **Pay on HRTC** are disabled.
 - To add an event: extend `EVENTS` and `eventSchema`, call `track()`, then show it in the panel.
 - To add a report category: extend `CATEGORIES` with its own emoji.
 
@@ -157,7 +165,14 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 
 - `checkIfDue` runs at most once in nine minutes. It must never submit a booking.
 - The site cannot record its own downtime. `.github/workflows/uptime.yml` checks it from outside.
+- Keep the outside check hourly. Private repositories get a limited number of free Actions minutes each month.
 - The repository is private. Never show commit titles, links or tokens on `/uptime`.
+
+## Connections and saved passengers
+
+- A connection needs at least `MIN_WAIT` (60 minutes) between buses, a known arrival time and online sale on both. Never guess a missing arrival.
+- Always say that a connection is two separate tickets.
+- Saved passengers live only in local storage, and only after the box is ticked. Never send them to this server, and never put names or contact details in a calendar entry or shared message.
 
 ## Languages
 
@@ -213,6 +228,7 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 - Touch targets are at least 44 pixels. Nothing may scroll sideways at 360 pixels.
 - Check 360, 768 and 1280 pixels in both themes.
 - Animate only `transform` and `opacity`. Support reduced motion, and give looping motion a pause button.
+- `hill-scene.tsx` sends each scenery strip once and repeats it with `<use>`. Mark small detail `hs-fine`, so phones skip it.
 - Write short, plain labels. Say clearly when an action opens HRTC.
 
 ## Common changes

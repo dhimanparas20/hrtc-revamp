@@ -23,6 +23,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 - [Route maps](#route-maps)
 - [Alerts and reports](#alerts-and-reports)
 - [Admin panel](#admin-panel)
+- [Status page](#status-page)
 - [Search engines and AI assistants](#search-engines-and-ai-assistants)
 - [API](#api)
 - [Project structure](#project-structure)
@@ -224,6 +225,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |
 | Route map road lines | 30 days | 60 days |
+| Test and release results from GitHub | 10 minutes | 6 hours |
 | Seat maps | Never cached | |
 | Anything with a ticket or mobile number | Never cached | |
 
@@ -306,6 +308,15 @@ Sign-in is with Google only.
 - Clearing the cache never removes analytics or alerts.
 - HRTC does not say who paid, so the last booking step is the click on **Pay on HRTC**.
 - **Redis eviction:** a Redis with an `allkeys-*` policy can drop analytics when it is full. Use `volatile-ttl` or `noeviction`, with persistence on. `compose.yml` does this.
+
+## Status page
+
+`/uptime` is public and shows whether HRTC's website, bus search and seat maps work.
+
+- **From inside:** open pages on the site trigger a check about every 10 minutes. It searches a busy route for tomorrow and reads one seat map. It never sends a booking, so no seat is held.
+- **From outside:** [`uptime.yml`](.github/workflows/uptime.yml) opens the live site every hour. It fails when the site does not answer, or when HRTC changes a page this site reads, at most once in six hours for the same problem.
+- **Releases:** the latest release and test results come from GitHub when `GITHUB_TOKEN` is set. Commit titles and links are never shown.
+- Results need Redis. Daily totals and the problem log are kept for 190 days.
 
 ## Search engines and AI assistants
 
@@ -413,7 +424,7 @@ Tests use saved HRTC pages in `tests/fixtures`, so they need no network. They co
 
 GitHub Actions runs the tests, types, lint, build and `npm audit` on every push. A second workflow opens the live site every hour and fails when it does not answer or when HRTC changes a page.
 
-Vercel deploys without waiting for the tests. To make it wait, turn on Deployment Checks in the Vercel project.
+Vercel builds each push but puts it live only after the `checks` job passes (Settings, Build and Deployment, Deployment Checks). Do not require the hourly `check` job there, because it does not run on a push.
 
 ## Deployment
 
@@ -445,6 +456,8 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 
 ## Security and privacy
 
+- Remembered passengers stay in that browser's local storage, only when the box is ticked. The same screen removes them.
+- An address the admin limits gets error 403 or a lower rate limit for up to a week. Alerts and feedback stay open, and page views are not blocked.
 - Visitors have no accounts. Analytics use a random ID stored in the browser, with the IP address, approximate place, device, browser, screen, language and time zone. They are never linked to a name, ticket or mobile number, only the admin can see them, and they are deleted 90 days after the last visit. `/privacy` explains this to visitors.
 - Events follow a strict schema with no free text, and Global Privacy Control is respected.
 - The admin session cookie is HTTP-only and limited to `/admin`. Redis stores only a hash of it.
@@ -482,6 +495,9 @@ The app container runs as a non-root user with a read-only filesystem, no Linux 
 | "Session timed out" on HRTC | In the app, choose **Check if it is free**, then **Send details again** |
 | "Seat already booked" on HRTC | An earlier try is holding it for about 15 to 20 minutes, or someone else took it. Wait for the timer or choose another seat |
 | "HRTC returned a page this app does not recognise" | HRTC's HTML has changed. Update the parser and its fixture |
+| `/uptime` says release details are not available | Set `GITHUB_TOKEN`, or replace it if it expired, then deploy again |
+| Local pages do not respond at `127.0.0.1` | Open `localhost` instead. The Next.js development server blocks other addresses |
+| A release waits for a check that never finishes | Remove the hourly `check` job from Deployment Checks in Vercel and keep only `checks` |
 | `/api/health` says `redis-unreachable` | Check the URL, password and firewall. The app keeps working from memory |
 
 ## Licence
