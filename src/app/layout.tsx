@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Devanagari, Bricolage_Grotesque, Manrope } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { ThemeColor } from "@/components/theme-toggle";
 import { AlertsProvider } from "@/components/alerts-context";
 import { LanguageSync, T } from "@/components/language";
 import { LANGUAGE_SCRIPT } from "@/lib/i18n/script";
@@ -27,10 +28,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e3eae7" },
-    { media: "(prefers-color-scheme: dark)", color: "#13211e" },
-  ],
+  themeColor: "#e3eae7",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -38,7 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${heading.variable} ${body.variable} ${hindi.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: LANGUAGE_SCRIPT }} /></head>
       <body className="flex min-h-dvh flex-col antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+          <ThemeColor />
           <a href="#main" className="btn btn-primary fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0"><T>Skip to content</T></a>
           <LanguageSync />
           <PageViews />

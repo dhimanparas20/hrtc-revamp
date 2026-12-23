@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, LoaderCircle, Search } from "lucide-react";
 import { addDays, BOOKING_WINDOW_DAYS } from "@/lib/dates";
@@ -14,6 +14,7 @@ import { useLang } from "./language";
 export function SearchForm({ today, initial, popular }: { today: string; initial?: Trip; popular?: PopularList }) {
   const { t } = useLang();
   const router = useRouter();
+  const id = useId();
   const [pending, startTransition] = useTransition();
   const [from, setFrom] = useState<Place | null>(initial?.from ?? null);
   const [to, setTo] = useState<Place | null>(initial?.to ?? null);
@@ -41,25 +42,25 @@ export function SearchForm({ today, initial, popular }: { today: string; initial
     startTransition(() => router.push(searchHref({ from, to, date, returnDate: returnDate || null })));
   }
 
-  const dateField = (label: string, value: string, set: (v: string) => void, min: string, error?: string, picks?: React.ReactNode) => (
+  const dateField = (id: string, label: string, value: string, set: (v: string) => void, min: string, error?: string, picks?: React.ReactNode) => (
     <div className="min-w-0">
-      <label className="block text-sm font-bold">
-        <span className="mb-1.5 block">{t(label)}</span>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-bold">{t(label)}</label>
+      <div className={`pressed flex min-h-13 flex-wrap items-center gap-1 rounded-xl p-1 ${submitted && error ? "border-accent!" : ""}`}>
         <input
-          type="date" value={value} min={min} max={last}
+          id={id} type="date" value={value} min={min} max={last}
           aria-invalid={Boolean(submitted && error)}
           onChange={(e) => set(e.target.value)}
-          className="pressed h-13 w-full min-w-0 appearance-none rounded-xl px-3.5 text-base font-semibold"
+          className="h-11 min-w-36 flex-1 appearance-none rounded-lg bg-transparent px-2.5 text-base font-semibold"
         />
-      </label>
+        {picks}
+      </div>
       {submitted && error && <p className="mt-1.5 text-sm font-semibold text-accent">{t(error)}</p>}
-      {picks}
     </div>
   );
 
   return (
     <form onSubmit={submit} noValidate aria-label={t("Search buses")}>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2.6fr)_minmax(0,2fr)_auto]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,2.5fr)]">
         <div className="relative grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 sm:pr-3">
           <PlaceCombobox
@@ -84,20 +85,20 @@ export function SearchForm({ today, initial, popular }: { today: string; initial
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
-          {dateField("Departure date", date, setDate, today, errors.date, (
-            <div role="group" aria-label={t("Quick dates")} className="mt-2.5 flex gap-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] md:items-start">
+          {dateField(`${id}-date`, "Departure date", date, setDate, today, errors.date, (
+            <div role="group" aria-label={t("Quick dates")} className="flex grow gap-1 sm:grow-0">
               {([["Today", today], ["Tomorrow", addDays(today, 1)]] as const).map(([label, day]) => (
                 <button key={label} type="button" aria-pressed={date === day} onClick={() => setDate(day)}
-                  className={`min-h-11 flex-1 rounded-full px-2 text-sm font-bold ${date === day ? "pressed text-primary" : "raised-sm"}`}>
+                  className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${date === day ? "bg-primary text-on-primary" : "raised-sm"}`}>
                   {t(label)}
                 </button>
               ))}
             </div>
           ))}
-          {dateField("Return (optional)", returnDate, setReturnDate, date || today, errors.returnDate)}
+          {dateField(`${id}-return`, "Return (optional)", returnDate, setReturnDate, date || today, errors.returnDate)}
         </div>
-        <button type="submit" disabled={pending} className="btn btn-primary h-13 lg:mt-[1.65rem]">
+        <button type="submit" disabled={pending} className="btn btn-primary h-13 lg:col-span-2 lg:w-72 lg:justify-self-center">
           {pending ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> : <Search className="size-5" aria-hidden="true" />}
           {t("Search buses")}
         </button>

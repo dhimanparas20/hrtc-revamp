@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { UrgentNotices } from "@/components/alert-notices";
 import { HillRoad } from "@/components/hill-road";
+import { HillScene } from "@/components/hill-scene";
 import { SearchForm } from "@/components/search-form";
 import { RouteLinks } from "@/components/route-links";
 import { FaqList, JsonLd } from "@/components/seo";
@@ -32,26 +33,18 @@ export default async function Home() {
       <JsonLd graph={GRAPH} />
       <section className="relative -mt-20">
         <div className="relative isolate pt-32 sm:pt-36">
-          <div className="absolute inset-0 -z-10 overflow-hidden bg-[linear-gradient(var(--sky),var(--bg))]" aria-hidden="true">
-            <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" className="absolute bottom-0 h-[78%] w-full">
-              <circle cx="1090" cy="96" r="46" fill="var(--marigold)" />
-              <path fill="var(--peak-1)" d="m0 260 150-120 90 70L420 60l130 130 90-60 160 130 170-190 150 150 110-70 210 140v170H0z" />
-              <path fill="var(--peak-2)" d="m0 330 210-120 150 90 160-130 190 140 150-90 200 120 170-130 210 140v80H0z" />
-              <path fill="var(--peak-3)" d="M0 390c180-90 330-60 520-20s330-60 520-40 270 50 400 10v80H0z" />
-            </svg>
-          </div>
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h1 className="max-w-3xl text-[clamp(2.3rem,7vw,4.5rem)] leading-[1.02] font-extrabold tracking-tight">
               <T>Find your bus through the hills</T>
             </h1>
-            <p className="mt-4 max-w-xl text-lg font-medium">
+            <p className="glass mt-4 w-fit max-w-xl rounded-2xl px-3 py-1.5 text-lg sm:px-4 sm:py-2 font-medium">
               <T>HRTC timings, fares and live seat maps. Choose your seat here, then pay on HRTC.</T>
             </p>
           </div>
-          <HillRoad />
+          <HillRoad scene={<HillScene />} />
         </div>
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="glass relative z-10 mt-5 rounded-3xl p-4 sm:p-6">
+          <div className="glass relative z-10 -mt-3 rounded-3xl p-4 sm:p-6">
             <SearchForm today={todayInIndia()} popular={await getPopular()} />
           </div>
         </div>

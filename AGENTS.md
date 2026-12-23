@@ -74,7 +74,8 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/components/seat-sheet.tsx` | Seats, passengers, summary and handoff steps |
 | `src/components/booking-summary.tsx` | Final check before HRTC opens |
 | `src/components/ticket-tools.tsx` | Ticket, payment and bus status tabs |
-| `src/components/hill-road.tsx` | Animated bus |
+| `src/components/hill-road.tsx`, `hill-scene.tsx` | Landing page scene: pause button, and the drawn bus, hills and road |
+| `src/components/header-menu.tsx`, `india-clock.tsx` | Header menus, and the live time in India |
 
 Files that import `server-only` must not be imported by client components. Vitest replaces that package with `tests/server-only.ts`.
 
@@ -155,6 +156,7 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 ## Times
 
 - Show every time with `BigTime`, `Moment`, `<T>` or `useLang().time()`.
+- "Already left" comes from the timetable (`tripStage`), because HRTC gives no live position. Always say so beside it.
 - Keep raw 24-hour values in data sent to HRTC and to tracking.
 
 ## Search engines

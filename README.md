@@ -8,7 +8,7 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 >
 > **Not open source.** The code is public to read, but you may not use it without written permission. See [Licence](#licence).
 
-![Home page in light theme, with an animated bus on a hill road](docs/screenshots/home-light.jpg)
+![Home page in light theme, with an moving hill bus scene](docs/screenshots/home-light.jpg)
 
 ## Contents
 
@@ -102,13 +102,15 @@ The working name in the interface is **Pahadi Bus**. Live site: https://www.hrtc
 - Visitors, searches, booking steps, live activity, alert review, cache tools and system status at `/admin`.
 
 **Interface**
-- Times are shown in 12-hour form. A switch changes every time on the site to 24-hour, and the browser remembers the choice.
+- A live India time clock in the header.
+- Times are shown in 12-hour form. A switch in the settings menu changes every time on the site to 24-hour, and the browser remembers the choice.
 - Smart Card and Samman Card concessions, with the discount shown before payment.
-- Today and Tomorrow buttons for the departure date.
+- Today and Tomorrow buttons inside the departure date box.
+- Buses past their departure time are labelled, going by HRTC's timetable rather than live tracking.
 - English and Hindi, with one switch in the header. Stops with a confirmed Hindi spelling are shown and searchable in Hindi.
-- Light and dark themes that follow the device until changed.
+- Light theme by default. Dark theme stays on once chosen.
 - Glass and neumorphic surfaces, with a border pattern based on Kullu shawls.
-- An animated hill bus on the home page, with a pause button.
+- A drawn hill scene with a moving bus on the home page, with a pause button. Ticket and cancel links sit in a Services menu.
 
 ## Tech stack
 

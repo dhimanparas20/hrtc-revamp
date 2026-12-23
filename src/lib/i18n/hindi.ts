@@ -15,6 +15,8 @@ export const HINDI: Record<string, string> = {
   "Pahadi Bus is an independent project and is not affiliated with HRTC. Timings, seats and fares come from HRTC. Payment, tickets, cancellations and refunds are handled on the HRTC website.":
     "पहाड़ी बस एक स्वतंत्र प्रोजेक्ट है और HRTC से जुड़ा नहीं है। समय, सीट और किराया HRTC से आते हैं। भुगतान, टिकट, रद्द करना और पैसे वापसी HRTC की वेबसाइट पर होते हैं।",
   "Pahadi Bus": "पहाड़ी बस", "24h": "24 घं", "12h": "12 घं", "Use 24-hour times": "24 घंटे वाला समय दिखाएँ", "Use 12-hour times": "12 घंटे वाला समय दिखाएँ",
+  "Already left, on the way": "निकल चुकी है, रास्ते में है", "Trip finished": "सफ़र पूरा हो चुका है", "By HRTC's timetable. Check with HRTC before booking.": "HRTC की समय सारिणी के अनुसार। बुक करने से पहले HRTC से पूछ लें।",
+  "Services": "सेवाएँ", "Display settings": "दिखने की सेटिंग", "Light or dark theme": "हल्का या गहरा रंग", "12 or 24-hour clock": "12 या 24 घंटे की घड़ी", "Time in India now": "भारत में अभी का समय",
   "Switch between light and dark theme": "हल्का या गहरा रंग चुनें", "Play bus animation": "बस का चित्र चलाएँ", "Pause bus animation": "बस का चित्र रोकें",
   // Home
   "Find your bus through the hills": "पहाड़ों के सफ़र के लिए अपनी बस खोजें",

@@ -65,3 +65,14 @@ export function toHour12(text: string, hindi = false): string {
     return `${hour % 12 || 12}:${m} ${half}`;
   });
 }
+
+/**
+ * Where a bus should be at `now` (India time, "2026-12-23T10:30") by HRTC's timetable. HRTC gives
+ * no live position, so this is never proof that a bus really left.
+ */
+export function tripStage(date: string, departure: string, durationMinutes: number | null, now: string): "waiting" | "left" | "finished" {
+  const clock = parseIndiaLocal(now);
+  const start = parseIndiaLocal(`${date}T${departure.padStart(5, "0")}`);
+  if (clock === null || start === null || clock <= start) return "waiting";
+  return durationMinutes !== null && clock >= start + durationMinutes * 60_000 ? "finished" : "left";
+}

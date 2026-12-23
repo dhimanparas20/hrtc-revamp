@@ -1,24 +1,37 @@
-import { MapPinned } from "lucide-react";
+import { Flag, MapPinned } from "lucide-react";
 import type { BusService } from "@/lib/hrtc/types";
 import { formatDuration, rupees } from "@/lib/filters";
 import type { HourWeather } from "@/lib/weather/types";
+import { tripStage } from "@/lib/dates";
+import { useIndiaMinute } from "./india-clock";
 import { BigTime } from "./times";
 import { ArrivalWeather } from "./weather";
 import { useLang } from "./language";
 
 interface Props {
   service: BusService;
+  date: string;
   arrival: HourWeather | null;
   arrivalPlace: string;
   onSelect: () => void;
   onMap: () => void;
 }
 
-export function BusCard({ service: s, arrival, arrivalPlace, onSelect, onMap }: Props) {
+export function BusCard({ service: s, date, arrival, arrivalPlace, onSelect, onMap }: Props) {
   const { t, time } = useLang();
   const soldOut = s.seats <= 0;
+  const stage = tripStage(date, s.departure, s.durationMinutes, useIndiaMinute());
   return (
     <article className="raised grid gap-4 rounded-2xl p-4 sm:p-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1.4fr)_auto] md:items-center md:gap-7">
+      {stage !== "waiting" && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted md:col-span-3">
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 font-extrabold ${stage === "left" ? "bg-primary text-on-primary" : "bg-booked text-ink"}`}>
+            {stage === "left" ? <span className="size-2 animate-pulse rounded-full bg-current" aria-hidden="true" /> : <Flag className="size-3.5" aria-hidden="true" />}
+            {stage === "left" ? t("Already left, on the way") : t("Trip finished")}
+          </span>
+          {t("By HRTC's timetable. Check with HRTC before booking.")}
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <p className="font-display text-3xl font-bold whitespace-nowrap tabular-nums"><BigTime value={s.departure} /></p>
         <div className="min-w-14 flex-1 text-center text-xs font-bold text-muted">
@@ -49,7 +62,7 @@ export function BusCard({ service: s, arrival, arrivalPlace, onSelect, onMap }: 
           <p className={`text-sm font-bold ${s.seats < 10 ? "text-accent" : "text-primary"}`}>{soldOut ? t("Sold out") : t(`${s.seats} seats left`)}</p>
         </div>
         {s.booking
-          ? <button type="button" disabled={soldOut} onClick={onSelect} className="btn btn-primary" aria-label={t(`Choose seats on the ${time(s.departure)} ${t(s.busType)}`)}>{t("Choose seats")}</button>
+          ? <button type="button" disabled={soldOut} onClick={onSelect} className={`btn ${stage === "waiting" ? "btn-primary" : "raised-sm"}`} aria-label={t(`Choose seats on the ${time(s.departure)} ${t(s.busType)}`)}>{t("Choose seats")}</button>
           : <p className="max-w-32 text-sm font-semibold text-muted">{t("Sold at HRTC counters only")}</p>}
       </div>
       {arrival && (

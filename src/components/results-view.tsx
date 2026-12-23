@@ -160,7 +160,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
             <div key={g.label} className="mb-7 last:mb-0">
               {g.label && <h2 className="mb-3 text-lg font-bold">{time(g.label)} <span className="font-sans text-sm font-semibold text-muted">{t(`${g.total} ${g.total === 1 ? "bus" : "buses"}`)}</span></h2>}
               <ul className="grid gap-5">
-                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} onMap={() => setMapFor(s)} /></li>)}
+                {g.services.map((s) => <li key={`${s.serviceId}-${s.departure}`}><BusCard service={s} date={date} arrival={weather?.status === "ok" ? arrivalHour(s, date, weather.hours) : null} arrivalPlace={weather?.status === "ok" ? weather.place.split(",")[0]! : ""} onSelect={() => setSelected(s)} onMap={() => setMapFor(s)} /></li>)}
               </ul>
             </div>
           ))}
