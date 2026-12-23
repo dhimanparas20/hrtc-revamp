@@ -1,61 +1,50 @@
 import "server-only";
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import "server-only";
+import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getRedis, warnRedis } from "../redis";
-import { clientContext, clientIp, hashIp } from "../request";
+import { clientContext } from "../request";
 import { audit } from "./audit";
+import { adminEmails } from "./google";
 import { key, run, scan, unlink } from "./keys";
 
 const COOKIE = "pahadi_admin";
 const SESSION_S = 12 * 3600;
-const LOCK_S = 15 * 60;
-const MAX_ATTEMPTS = 5;
-export const MIN_PASSWORD = 12;
 
-const sha = (value: string) => createHash("sha256").update(value).digest();
-const sessionKey = (token: string) => key("session", sha(token).toString("hex"));
+const sessionKey = (token: string) => key("session", createHash("sha256").update(token).digest("hex"));
 
-function credentials() {
-  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD;
-  return email && password && password.length >= MIN_PASSWORD ? { email, password } : null;
+export function googleConfig() {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const emails = adminEmails(process.env.ADMIN_EMAIL);
+  return clientId && clientSecret && emails.length ? { clientId, clientSecret, emails } : null;
 }
 
-export const isConfigured = () => credentials() !== null;
+export const LOGIN_ERRORS = {
+  "not-configured": "Sign-in is not set up.",
+  "no-database": "Redis could not be reached. Check REDIS_URL and try again.",
+  "not-allowed": "That Google account is not an admin.",
+  failed: "Google sign-in did not finish. Try again.",
+};
+export type LoginError = keyof typeof LOGIN_ERRORS;
 
-let print: { source: string; value: string } | undefined;
-/** Saved with each session, so changing the email or password signs everyone out. */
-function fingerprint({ email, password }: { email: string; password: string }): string {
-  const source = `${email}\n${password}`;
-  if (print?.source !== source) print = { source, value: scryptSync(password, `pahadi-admin:${email}`, 32).toString("hex") };
-  return print.value;
-}
-
-export type LoginError = "not-configured" | "no-database" | "locked" | "wrong";
-
-export async function login(email: string, password: string): Promise<LoginError | null> {
-  const expected = credentials();
-  if (!expected) return "not-configured";
+/** Starts a session for an email Google has already verified. */
+export async function startSession(email: string): Promise<LoginError | null> {
+  const config = googleConfig();
+  if (!config) return "not-configured";
   const redis = getRedis();
   if (!redis) return "no-database";
-  const h = await headers();
-  const attempts = key("login", hashIp(clientIp(h)));
+  const from = clientContext(await headers());
+  const where = [`${from.browser} on ${from.os}`, from.city, from.country].filter(Boolean).join(", ");
   try {
-    const [tries] = await run(redis.multi().incr(attempts).expire(attempts, LOCK_S));
-    if (Number(tries) > MAX_ATTEMPTS) return "locked";
-    // Both are always compared, so timing does not show which one was wrong.
-    const emailOk = timingSafeEqual(sha(email.trim().toLowerCase()), sha(expected.email));
-    const passwordOk = timingSafeEqual(sha(password), sha(expected.password));
-    const from = clientContext(h);
-    const where = [`${from.browser} on ${from.os}`, from.city, from.country].filter(Boolean).join(", ");
-    if (!emailOk || !passwordOk) {
+    if (!config.emails.includes(email)) {
       await audit("Failed sign-in", where);
-      return "wrong";
+      return "not-allowed";
     }
     const token = randomBytes(32).toString("base64url");
-    await run(redis.multi().set(sessionKey(token), fingerprint(expected), "EX", SESSION_S).del(attempts));
+    await run(redis.multi().set(sessionKey(token), email, "EX", SESSION_S));
     (await cookies()).set(COOKIE, token, {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/admin", maxAge: SESSION_S,
     });
@@ -69,11 +58,12 @@ export async function login(email: string, password: string): Promise<LoginError
 
 export const isAdmin = cache(async (): Promise<boolean> => {
   const token = (await cookies()).get(COOKIE)?.value;
-  const expected = credentials();
-  if (!token || !expected) return false;
+  const config = googleConfig();
+  if (!token || !config) return false;
   try {
+    // Taking an email off ADMIN_EMAIL ends its sessions at once.
     const saved = await getRedis()?.get(sessionKey(token));
-    return Boolean(saved) && timingSafeEqual(sha(saved!), sha(fingerprint(expected)));
+    return config.emails.includes(saved ?? "");
   } catch (error) {
     warnRedis(error);
     return false;

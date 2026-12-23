@@ -155,8 +155,9 @@ Every setting is optional for searching and booking. The admin panel, analytics 
 | Variable | Default | Purpose |
 |---|---|---|
 | `REDIS_URL` | empty | Stores analytics, alerts and admin sessions, and shares the cache and rate limits. Use `rediss://` for TLS. |
-| `ADMIN_EMAIL` | empty | Email for `/admin`. Sign-in stays off until this and the password are set. |
-| `ADMIN_PASSWORD` | empty | Password for `/admin`, at least 12 characters. Changing it signs everyone out. |
+| `ADMIN_EMAIL` | empty | Google accounts allowed into `/admin`, separated by commas. |
+| `GOOGLE_CLIENT_ID` | empty | Google OAuth client ID. Sign-in stays off until all three are set. |
+| `GOOGLE_CLIENT_SECRET` | empty | Secret for that client. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | made automatically | Keys for browser notifications. Kept in Redis when not set. If they change, each browser signs up again on its next visit to Alerts |
 | `SITE_URL` | `https://www.hrtc.me` | Public address for canonical links, the sitemap and share images. Read at build time. |
 | `GOOGLE_SITE_VERIFICATION` | empty | Code from Google Search Console |
@@ -269,7 +270,11 @@ A busy or commercial site needs a paid or self-hosted service for all three. Kee
 
 ## Admin panel
 
-Set `REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, restart the app and open `/admin`.
+Sign-in is with Google only.
+
+1. In Google Cloud, open **APIs & Services > Credentials** and create an OAuth client ID of type **Web application**.
+2. Add each address you use as an authorised redirect URI, for example `https://www.hrtc.me/admin/auth/google/callback` and `http://localhost:3000/admin/auth/google/callback`.
+3. Set `REDIS_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `ADMIN_EMAIL`, restart the app and open `/admin`.
 
 | Page | What it does |
 |---|---|
@@ -282,7 +287,7 @@ Set `REDIS_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, restart the app and open `/
 | Cache | Search and view cached keys. Clear one key, one kind or everything |
 | System | Redis and HRTC status, requests, errors, admin log, sign out everywhere, reset analytics |
 
-- Sign-in locks for 15 minutes after 5 attempts from one IP. Sessions last 12 hours.
+- Only the accounts in `ADMIN_EMAIL` get in. Removing one signs it out at once. Sessions last 12 hours.
 - Visitor profiles are kept for 90 days and daily totals for 190 days.
 - Clearing the cache never removes analytics or alerts.
 - HRTC does not say who paid, so the last booking step is the click on **Pay on HRTC**.
@@ -387,7 +392,7 @@ Tests use saved HRTC pages in `tests/fixtures`, so they need no network. They co
 ### Vercel
 
 1. Import the repository in Vercel.
-2. Add `REDIS_URL` under Environment Variables for the admin panel, analytics, alerts and a shared cache, plus `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+2. Add `REDIS_URL` under Environment Variables for the admin panel, analytics, alerts and a shared cache, plus `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 3. Deploy. After that, every push to `main` deploys by itself. [`vercel.json`](vercel.json) runs functions in Mumbai (`bom1`).
 
 ### Docker

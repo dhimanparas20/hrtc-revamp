@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Result } from "@/components/admin/forms";
 import { audit } from "@/lib/admin/audit";
-import { endAllSessions, login, logout, MIN_PASSWORD, requireAdmin, type LoginError } from "@/lib/admin/auth";
+import { endAllSessions, logout, requireAdmin } from "@/lib/admin/auth";
 import { clearCache, clearKey, GROUPS, isGroup } from "@/lib/admin/cache";
 import { createUpdate, deleteUpdate, endUpdate, moderate, setReportMode } from "@/lib/alerts/store";
 import { LIMITS } from "@/lib/alerts/types";
@@ -13,20 +13,6 @@ import { resetAnalytics } from "@/lib/analytics/read";
 import { deleteVisitor } from "@/lib/analytics/record";
 import { handleFeedback } from "@/lib/feedback/store";
 import { RequestError } from "@/lib/request-error";
-
-const LOGIN_ERRORS: Record<LoginError, string> = {
-  "not-configured": `Set ADMIN_EMAIL and ADMIN_PASSWORD (at least ${MIN_PASSWORD} characters) and restart the app.`,
-  "no-database": "Redis could not be reached. Check REDIS_URL and try again.",
-  locked: "Too many attempts. Wait 15 minutes and try again.",
-  wrong: "The email or password is wrong.",
-};
-
-export async function loginAction(_: Result | null, data: FormData): Promise<Result | null> {
-  const field = (name: string) => String(data.get(name) ?? "").slice(0, 200);
-  const error = await login(field("email"), field("password"));
-  if (error) return { ok: false, message: LOGIN_ERRORS[error] };
-  redirect("/admin");
-}
 
 export async function logoutAction() {
   await logout();

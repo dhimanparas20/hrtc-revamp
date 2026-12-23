@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
 import { LEVELS, LIMITS, type Level } from "@/lib/alerts/types";
 import type { Place } from "@/lib/hrtc/types";
 import { useApi } from "@/lib/use-api";
@@ -15,20 +14,6 @@ export type Action = (previous: Result | null, data: FormData) => Promise<Result
 
 const Notice = ({ result }: { result: Result | null }) =>
   <p aria-live="polite" className={`text-sm font-semibold empty:hidden ${result?.ok ? "text-primary" : "text-accent"}`}>{result?.message}</p>;
-
-export function LoginForm({ action }: { action: Action }) {
-  const [result, submit, busy] = useActionState(action, null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  return (
-    <form action={submit} className="grid gap-4">
-      <Field label="Email" name="email" type="email" value={email} onChange={setEmail} autoComplete="username" required />
-      <Field label="Password" name="password" type="password" value={password} onChange={setPassword} autoComplete="current-password" required />
-      <Notice result={result} />
-      <button type="submit" disabled={busy} className="btn btn-primary h-12">{busy && <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />} Sign in</button>
-    </form>
-  );
-}
 
 interface ButtonProps {
   action: Action;

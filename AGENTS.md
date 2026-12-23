@@ -61,6 +61,7 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/lib/route-map/client.ts` | The only code that calls the road service |
 | `src/components/route-sheet.tsx`, `route-map.tsx` | Map window, and the Leaflet map loaded on demand |
 | `src/lib/admin/` | Sign-in, sessions, cache tools, audit log, health |
+| `src/lib/admin/google.ts`, `src/app/admin/auth/` | Google sign-in, the only way into the admin panel |
 | `src/lib/analytics/` | Event schema, `record`, and reads for the panel |
 | `src/lib/alerts/` | Report rules (shared with the browser) and storage |
 | `src/lib/push/` | Browser notifications. `PUSH_HOSTS` limits where the server may send |
