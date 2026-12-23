@@ -4,7 +4,8 @@ import { cached } from "../cache";
 
 /** The repository is private, so its commit titles and links must never reach the public page. Only results and times do. */
 const REPO = "dhimanparas20/hrtc-revamp";
-const POLICY = { freshMs: 10 * 60_000, staleMs: 6 * 3_600_000 };
+/** Never served stale, or a finished release would still show as running. */
+const POLICY = { freshMs: 45_000, staleMs: 0 };
 
 export type Outcome = "ok" | "failed" | "running" | "other";
 export interface Run { t: number; outcome: Outcome }

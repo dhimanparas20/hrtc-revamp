@@ -225,7 +225,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |
 | Route map road lines | 30 days | 60 days |
-| Test and release results from GitHub | 10 minutes | 6 hours |
+| Test and release results from GitHub | 45 seconds | Not served stale |
 | Seat maps | Never cached | |
 | Anything with a ticket or mobile number | Never cached | |
 

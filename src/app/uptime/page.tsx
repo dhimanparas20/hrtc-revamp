@@ -44,7 +44,7 @@ export default async function UptimePage() {
   const bad = latest ? PARTS.filter((p) => latest[p] === "down" || latest[p] === "changed") : [];
   return (
     <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
-      <UptimeRefresh />
+      <UptimeRefresh running={[delivery?.deploy, ...(delivery?.tests ?? [])].some((r) => r?.outcome === "running")} />
       <h1 className="text-3xl font-extrabold sm:text-4xl"><T>Site status</T></h1>
       <section className="raised mt-6 rounded-2xl p-5" aria-live="polite">
         <p className="text-xl"><Mark state={bad.length ? "down" : latest ? "up" : "skipped"} text={bad.length ? "Some parts are not working" : latest ? "Everything is working" : "No checks yet."} /></p>
