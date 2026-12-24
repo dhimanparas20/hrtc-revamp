@@ -31,11 +31,13 @@ const hrtcDate = `${String(ist.getDate()).padStart(2, "0")}/${String(ist.getMont
 const result = { mode: HEADED ? "headed" : "headless", startedAt: new Date().toISOString(), steps: {}, network: [] };
 const save = (name, data) => writeFileSync(`${OUT_DIR}/${name}`, typeof data === "string" ? data : JSON.stringify(data, null, 2));
 
-/** Every hrtchp response, so the report shows what the WAF answered. */
+/** Every hrtchp response with its timing, so the report shows what the WAF
+ * answered and how long each step took. */
 function watch(page) {
+  const t0 = Date.now();
   page.on("response", (r) => {
     if (!r.url().includes("hrtchp.com")) return;
-    result.network.push({ status: r.status(), url: r.url().slice(0, 140) });
+    result.network.push({ ms: Date.now() - t0, status: r.status(), url: r.url().slice(0, 140) });
   });
   page.on("console", (m) => {
     if (m.type() === "error") (result.steps.consoleErrors ??= []).push(m.text().slice(0, 200));
@@ -117,27 +119,58 @@ try {
 
   // Step 4: search, then read the list HRTC serves. This is the request the
   // app's own server is refused with 403 — the whole point of the probe.
+  // The shell renders "(Services: 0, Seats: 0)" before the bus-list XHR
+  // populates the grid, so the count must settle before it is read.
   await Promise.all([
     page.waitForURL(/avail\/services\.do/, { timeout: 30000 }),
     page.getByRole("button", { name: "Search for Bus" }).first().click({ timeout: 10000 }),
   ]);
-  await page.waitForFunction(() => document.body.innerText.includes("Services:"), null, { timeout: 30000 });
-  const counts = await page.evaluate(() => {
-    const m = document.body.innerText.match(/Services:\s*(\d+)[\s\S]*?Seats:\s*(\d+)/);
-    return m ? { services: Number(m[1]), seats: Number(m[2]) } : null;
+  await page.waitForFunction(() => Boolean(document.querySelector("#ForwardResults")), null, { timeout: 30000 }).catch(() => {});
+  let settled = null;
+  let prev = null;
+  for (let i = 0; i < 30; i++) {
+    settled = await page.evaluate(() => {
+      const rows = document.querySelectorAll("#ForwardResults .rSetForward").length;
+      const m = document.body.innerText.match(/Services:\s*(\d+)[\s\S]*?Seats:\s*(\d+)/);
+      return { rows, header: m ? Number(m[1]) : 0, seats: m ? Number(m[2]) : 0 };
+    });
+    if (settled.rows > 0 && settled.rows === prev?.rows) break;
+    prev = settled;
+    await page.waitForTimeout(1000);
+  }
+  // The markers the app's parser reads, so a changed HRTC page would show here.
+  const markers = await page.evaluate(() => {
+    const row = document.querySelector(".rSetForward");
+    return {
+      grid: Boolean(document.querySelector("#ForwardResults")),
+      rows: document.querySelectorAll(".rSetForward").length,
+      selectButtons: document.querySelectorAll("[name=SrvcSelectBtnForward]").length,
+      rowBt: row?.getAttribute("bt") ?? null,
+      rowStcount: row?.getAttribute("stcount") ?? null,
+    };
   });
-  result.steps.search = { ok: Boolean(counts?.services), ...counts, url: page.url() };
+  result.steps.search = { ok: (settled?.rows ?? 0) > 0, ...settled, url: page.url(), markers };
   await page.screenshot({ path: `${OUT_DIR}/02-results.png`, fullPage: true });
   save("results.html", await page.content());
 
   // Step 5 (read-only): one seat map, to prove the uncached path works too.
   // Opening the layout holds nothing; only paxInfo.do does, and it is never sent.
+  // The seat picker is an XHR flow, not a navigation, so wait for the boarding
+  // points response instead of a URL change.
   let seats = { ok: false };
   try {
-    await page.getByRole("button", { name: "Select Seats" }).first().click({ timeout: 10000 });
-    await page.waitForURL(/layout\/(view|boardPoints)\.do|booking\//, { timeout: 20000 });
-    await page.waitForLoadState("domcontentloaded");
-    seats = { ok: true, url: page.url() };
+    const boardSeen = new Promise((res) => {
+      const handler = (r) => {
+        if (!r.url().includes("boardPoints.do")) return;
+        page.off("response", handler);
+        res(r.status());
+      };
+      page.on("response", handler);
+    });
+    await page.getByRole("button", { name: "Select Seats" }).first().click({ timeout: 15000 });
+    const boardStatus = await Promise.race([boardSeen, page.waitForTimeout(20000).then(() => null)]);
+    if (boardStatus === null) throw new Error("boarding points request never fired");
+    seats = { ok: boardStatus === 200, boardStatus };
     await page.screenshot({ path: `${OUT_DIR}/03-seats.png` });
   } catch (e) {
     seats = { ok: false, error: String(e).slice(0, 160) };
