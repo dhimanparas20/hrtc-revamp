@@ -38,6 +38,24 @@ Each run writes its verdict to the console and its evidence to `out/`:
 The run is two full flows, a few dozen requests. On a smallest instance it
 costs cents.
 
+## Findings — 24 December 2026
+
+Same search (ISBT Shimla → Delhi ISBT, 25/12/2026) within minutes of each other:
+
+| Client | Result |
+|---|---|
+| Datacenter IP, headless Chrome (`HeadlessChrome` UA) | PoW passed, search served **0 services** |
+| Datacenter IP, **headed** Chrome (clean `Chrome/161` UA) | PoW passed, search served **0 services** |
+| Residential IP, real browser | **22 services, 581 seats** |
+| Datacenter IP, plain fetch with the browser's own cookie | Hard 403 "Please reload the page to continue." |
+
+So HRTC's gate passes fine from a datacenter, but the **data layer serves
+datacenter requests a fake-empty page** (HTTP 200 with zero buses), keyed to the
+IP class, not the browser. Headless-vs-headed makes no difference. A fetcher
+service on a cloud host gets real-looking but empty data; only non-datacenter
+IPs receive actual availability. The browser-earned cookie does not work on
+plain fetches, so every data call must also run inside a real browser.
+
 ## Reading the verdict
 
 - **Both modes PASS** — a fetcher service on this box will work; the IP is not
