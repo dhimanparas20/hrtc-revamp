@@ -1,0 +1,11 @@
+# Standalone probe. Run from this folder:
+#   docker compose up --build                (headless)
+#   MODE=headed docker compose up --build    (headed under xvfb)
+services:
+  probe:
+    build: .
+    environment:
+      MODE: ${MODE:-headless}
+      OUT_DIR: /out
+    volumes:
+      - ./out:/out
