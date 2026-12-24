@@ -2,6 +2,8 @@ import { toHrtcDate } from "../dates";
 import type { SeatQuery } from "./types";
 
 export const HRTC_BASE = "https://online.hrtchp.com/oprs-web";
+/** Address inside the page HRTC shows to block automated visitors. */
+export const HRTC_CHECK = "/oprs-web/browser-check";
 export const HRTC_HOME = `${HRTC_BASE}/guest/home.do?h=1`;
 
 /** Opening this URL also starts the HRTC guest session that a booking needs. */

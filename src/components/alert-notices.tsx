@@ -19,7 +19,7 @@ export function PausedNotice() {
   const paused = useAlerts().feed?.paused;
   if (!paused) return null;
   return (
-    <div role="alert" className="mx-auto mt-3 max-w-6xl px-3">
+    <div role="alert" className="paused-notice relative z-10 mx-auto mt-3 w-full max-w-6xl px-3">
       <div className="flex items-start gap-3 rounded-2xl bg-accent px-4 py-3 text-bg">
         <span className="text-xl leading-tight" aria-hidden="true">⏸️</span>
         <p className="font-semibold"><b>{t("Booking is paused.")}</b> {t("HRTC's website is not working properly right now. You can still look up buses. Please try booking again later.")}</p>

@@ -15,7 +15,7 @@ export const idSchema = z.string(CHECK).regex(/^\d{1,20}$/, CHECK);
 export const dateSchema = z.string(CHECK).refine((v) => isBookableDate(v), "Choose a date within the next 60 days.");
 export const timeSchema = z.string(CHECK).regex(/^\d{1,2}:\d{2}$/, CHECK);
 
-const STATUS = { timeout: 504, unavailable: 502, changed: 502, unsupported: 422 } as const;
+const STATUS = { timeout: 504, unavailable: 502, changed: 502, unsupported: 422, blocked: 503 } as const;
 
 const MINUTE = 60_000;
 const SEARCHES = "Too many searches. Wait a minute and try again.";

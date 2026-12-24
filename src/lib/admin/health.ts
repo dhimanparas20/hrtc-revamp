@@ -1,5 +1,5 @@
 import "server-only";
-import { HRTC_HOME } from "../hrtc/urls";
+import { HRTC_CHECK, HRTC_HOME } from "../hrtc/urls";
 import { getRedis } from "../redis";
 
 export async function redisInfo() {
@@ -19,6 +19,6 @@ export async function redisInfo() {
 
 export async function checkHrtc(): Promise<{ ok: boolean; ms: number }> {
   const start = performance.now();
-  const ok = await fetch(HRTC_HOME, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8_000) }).then((r) => r.ok, () => false);
+  const ok = await fetch(HRTC_HOME, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(8_000) }).then(async (r) => r.ok && !(await r.text()).includes(HRTC_CHECK), () => false);
   return { ok, ms: Math.round(performance.now() - start) };
 }

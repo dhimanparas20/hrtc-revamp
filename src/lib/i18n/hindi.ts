@@ -261,4 +261,5 @@ export const HINDI: Record<string, string> = {
   "Sharing a bus on WhatsApp opens WhatsApp with the route, time and fare. We count the click, not who you send it to.": "बस को WhatsApp पर भेजने पर मार्ग, समय और किराए के साथ WhatsApp खुलता है। हम सिर्फ़ क्लिक गिनते हैं, यह नहीं कि आपने किसे भेजा।",
   "If an address misuses the site, we may limit it for up to a week. The limit is deleted when it ends.": "अगर कोई IP पता साइट का गलत इस्तेमाल करे, तो हम उसे एक हफ़्ते तक सीमित कर सकते हैं। समय पूरा होने पर यह रोक हटा दी जाती है।",
   "If you tick the box while booking, passenger names, ages, genders, mobile number and email stay in this browser for next time. We never receive them, and you can remove them on the same screen.": "बुकिंग में बॉक्स चुनने पर यात्रियों के नाम, उम्र, लिंग, मोबाइल नंबर और ईमेल अगली बार के लिए इसी ब्राउज़र में रहते हैं। ये हमें कभी नहीं मिलते और उसी स्क्रीन से हटाए जा सकते हैं।",
+  "HRTC is not letting other websites load its data right now. Please use HRTC's own website.": "HRTC अभी दूसरी वेबसाइटों को अपनी जानकारी नहीं लेने दे रहा है। कृपया HRTC की अपनी वेबसाइट इस्तेमाल करें।",
 };

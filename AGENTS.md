@@ -115,6 +115,7 @@ Details that are easy to miss:
 
 - Dates are `dd/MM/yyyy`. The app uses `YYYY-MM-DD` and converts with `toHrtcDate`.
 - "Today" means today in India. Use `todayInIndia()`, never the server's local date.
+- Since 24 December 2026, HRTC shows automated visitors a browser check (status 200 with a script, or 403 "Please reload the page to continue"). `request()` reports it as `blocked`. **Never solve or work around the check.** It is HRTC's decision to keep other software out, and only HRTC can change that.
 - Without a session, HRTC returns status 200 with a small timeout page, not an error status.
 - Rejections also come back as status 200, with the message in `#errorMsg`.
 - `desiredBoardingPoint` is the alternate boarding point: free text, 30 characters, letters, numbers, spaces and hyphens only.

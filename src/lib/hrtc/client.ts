@@ -8,9 +8,11 @@ import { parseServiceStatus, parseTicket } from "./ticket-parsers";
 import { serviceStatusForm, ticketForm, type HrtcForm, type ServiceStatusQuery } from "./ticket-forms";
 import type { Place, SearchResult, SeatQuery, SeatResponse, ServiceStatusLookup, TicketLookup } from "./types";
 import { logHrtc, logParseFailure, type HrtcPage } from "./health-log";
-import { HRTC_BASE, HRTC_HOME, boardingUrl } from "./urls";
+import { HRTC_BASE, HRTC_CHECK, HRTC_HOME, boardingUrl } from "./urls";
 
-export type HrtcErrorCode = "timeout" | "unavailable" | "changed" | "unsupported";
+export type HrtcErrorCode = "timeout" | "unavailable" | "changed" | "unsupported" | "blocked";
+
+export const BLOCKED_MESSAGE = "HRTC is not letting other websites load its data right now. Please use HRTC's own website.";
 
 export class HrtcError extends Error {
   constructor(readonly code: HrtcErrorCode, message: string, options?: ErrorOptions) {
@@ -52,7 +54,10 @@ async function request(page: HrtcPage, url: string, init: RequestInit = {}): Pro
     log("unavailable");
     throw new HrtcError("unavailable", "HRTC could not be reached.", { cause });
   }
-  log(res.ok ? "ok" : "unavailable");
+  // HRTC refuses with 403, or answers 200 with a script a browser has to run first. Neither is worked around.
+  const blocked = res.status === 403 || (res.ok && res.headers.get("content-type")?.includes("html") === true && (await res.clone().text()).includes(HRTC_CHECK));
+  log(res.ok && !blocked ? "ok" : "unavailable");
+  if (blocked) throw new HrtcError("blocked", BLOCKED_MESSAGE);
   if (!res.ok) throw new HrtcError("unavailable", `HRTC responded with status ${res.status}.`);
   return res;
 }

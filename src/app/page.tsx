@@ -32,7 +32,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd graph={GRAPH} />
-      <section className="relative -mt-20">
+      <section className="relative -mt-20 [body:has(.paused-notice)_&]:mt-3">
         <div className="relative isolate pt-32 sm:pt-36">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h1 className="max-w-3xl text-[clamp(2.3rem,7vw,4.5rem)] leading-[1.02] font-extrabold tracking-tight">

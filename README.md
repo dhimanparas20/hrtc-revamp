@@ -364,6 +364,7 @@ Errors look like `{ "error": { "code": "timeout", "message": "..." } }`.
 |---|---|---|
 | 400 | `invalid` | Input failed validation |
 | 403 | `blocked` | The admin has limited this address for now |
+| 503 | `blocked` | HRTC is refusing automated requests |
 | 422 | `unsupported` | HRTC sells this fare type only on its own site |
 | 429 | `rate_limited` | Too many requests from one IP. Limits for each kind are in `src/lib/api.ts` |
 | 502 | `unavailable`, `changed` | HRTC is down, or its page was not recognised |
