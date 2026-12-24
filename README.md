@@ -196,14 +196,13 @@ HRTC's site returns server-rendered HTML, and no public API was found. The serve
 
 ### Booking handoff
 
-HRTC ties a booking to a session cookie in the visitor's browser, so this server cannot book for them. Instead:
+Since 25 December 2026 HRTC refuses a booking started on another website, so the handoff is a link into HRTC's own booking flow:
 
-1. After the summary, **Pay on HRTC** opens a new tab at HRTC's boarding-points URL. HRTC starts a session in that tab.
-2. The app waits until the tab has reached HRTC. The browser then blocks the app from reading that tab, which is how the app knows.
-3. The app posts the booking form from the visitor's browser into the same tab.
-4. HRTC shows its payment page. Payment, ticket and refunds all happen there.
+1. After the summary, **Pay on HRTC** opens a new tab directly on HRTC's results page for the chosen route and date.
+2. The visitor finds their bus there (the screen shows the service number and the seats picked here), chooses the seat on HRTC's seat map, enters the passenger details and pays.
+3. Payment, ticket and refunds all happen on HRTC's own pages.
 
-Passenger names, ages and contact details never reach this server during booking.
+Passenger names, ages and contact details never leave the visitor's browser, and nothing is ever submitted to HRTC by this site. The ticket, payment and cancel tools likewise link to HRTC's own pages rather than posting forms.
 
 A return trip is two separate bookings, each paid for separately.
 
@@ -390,8 +389,7 @@ src/
       health-log.ts     Counts requests and unreadable pages
       ticket-parsers.ts Tickets and bus status
       ticket-forms.ts   Field lists for HRTC's ticket forms
-      handoff.ts        Booking validation and handoff
-      post-form.ts      Browser form post to HRTC
+      handoff.ts        Booking validation and the HRTC booking link
       urls.ts types.ts
     route-map/          Town list, via note reader, road lines
     weather/            Forecast client, descriptions, stop locations

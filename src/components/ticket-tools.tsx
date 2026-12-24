@@ -5,11 +5,8 @@ import { useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, Printer } from "lucide-react";
 import { track } from "@/lib/analytics/track";
 import { isIsoDate } from "@/lib/dates";
-import { postForm } from "@/lib/hrtc/post-form";
-import {
-  cancelForm, EMAIL_PATTERN, MOBILE_PATTERN, paymentStatusForm, REFERENCE_PATTERN, SERVICE_PATTERN, serviceStatusForm, TICKET_PATTERN, ticketForm,
-  type PaymentQuery, type ServiceStatusQuery,
-} from "@/lib/hrtc/ticket-forms";
+import { SERVICE_PATTERN, TICKET_PATTERN, type ServiceStatusQuery } from "@/lib/hrtc/ticket-forms";
+import { HRTC_CANCEL, HRTC_ENQUIRY, HRTC_PAYMENT_STATUS } from "@/lib/hrtc/urls";
 import type { ServiceStatusLookup, TicketLookup } from "@/lib/hrtc/types";
 import { Field } from "./field";
 import { DetailList, TicketCard } from "./ticket-card";
@@ -31,7 +28,7 @@ export function TicketTools({ today }: { today: string }) {
       </div>
       <div className="mt-6">
         {tab === "ticket" && <FindTicket />}
-        {tab === "payment" && <PaymentStatus today={today} />}
+        {tab === "payment" && <PaymentStatus />}
         {tab === "bus" && <BusStatus today={today} />}
       </div>
     </>
@@ -79,9 +76,9 @@ function FindTicket() {
   const [errors, setErrors] = useState<ReturnType<typeof checkTicket>>({});
   const { loading, data, error, run, clear } = useLookup<TicketLookup>("/api/tickets", "ticket");
   const openOnHrtc = (
-    <button type="button" onClick={() => postForm(ticketForm(input.ticket, input.mobile))} className="btn raised-sm">
+    <a href={HRTC_ENQUIRY} target="_blank" rel="noreferrer" className="btn raised-sm">
       {t("Open on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" />
-    </button>
+    </a>
   );
   return (
     <>
@@ -106,9 +103,9 @@ function FindTicket() {
             <div className="flex flex-wrap gap-3 print:hidden">
               <button type="button" onClick={() => window.print()} className="btn btn-primary"><Printer className="size-4" aria-hidden="true" /> {t("Print or save as PDF")}</button>
               {openOnHrtc}
-              <button type="button" onClick={() => { postForm(cancelForm(input.ticket, input.mobile)); track("cancel"); }} className="btn raised-sm text-accent">
+              <a href={HRTC_CANCEL} target="_blank" rel="noreferrer" onClick={() => track("cancel")} className="btn raised-sm text-accent">
                 {t("Cancel on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" />
-              </button>
+              </a>
             </div>
             <p className="text-sm text-muted">{t("This is a copy of the details HRTC returned. HRTC's own ticket is the original.")}</p>
           </div>
@@ -121,38 +118,16 @@ function FindTicket() {
   );
 }
 
-function PaymentStatus({ today }: { today: string }) {
+function PaymentStatus() {
   const { t } = useLang();
-  const [by, setBy] = useState<PaymentQuery["by"]>("reference");
-  const [value, setValue] = useState("");
-  const [date, setDate] = useState(today);
-  const [errors, setErrors] = useState<{ value?: string; date?: string }>({});
-  const kinds = {
-    reference: { label: "OB reference number", pattern: REFERENCE_PATTERN, error: "Enter the reference that starts with OB" },
-    mobile: { label: "Mobile number", pattern: MOBILE_PATTERN, error: "Enter a 10-digit Indian mobile number" },
-    email: { label: "Email", pattern: EMAIL_PATTERN, error: "Enter a valid email" },
-  } as const;
-  const kind = kinds[by];
   return (
-    <form noValidate className="glass grid gap-5 rounded-3xl p-4 sm:p-6" onSubmit={(e) => {
-      e.preventDefault();
-      const found: typeof errors = {};
-      if (!kind.pattern.test(value)) found.value = kind.error;
-      if (by !== "reference" && !(isIsoDate(date) && date <= today)) found.date = "Choose the date you booked";
-      setErrors(found);
-      if (focusFirstError(e.currentTarget, found)) return;
-      postForm(paymentStatusForm(by === "reference" ? { by, reference: value } : by === "mobile" ? { by, mobile: value, date } : { by, email: value, date }));
-      track("payment");
-    }}>
-      <p>{t("Paid but no ticket? Check what happened to the payment. HRTC may send you a code, so this opens on its site.")}</p>
-      <Choice label="Look up by" value={by} options={[["reference", "OB reference"], ["mobile", "Mobile number"], ["email", "Email"]]} onChange={(v) => { setBy(v); setValue(""); setErrors({}); }} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field key={by} label={kind.label} name="value" value={value} error={errors.value} type={by === "email" ? "email" : "text"} inputMode={by === "mobile" ? "numeric" : undefined}
-          autoComplete={by === "mobile" ? "tel-national" : by === "email" ? "email" : "off"} maxLength={by === "mobile" ? 10 : 100} onChange={(v) => setValue(v.trim())} />
-        {by !== "reference" && <Field label="Date you booked" name="date" type="date" value={date} max={today} error={errors.date} onChange={setDate} />}
-      </div>
-      <button type="submit" className="btn btn-primary h-12 sm:justify-self-start">{t("Check on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button>
-    </form>
+    <div className="glass grid gap-5 rounded-3xl p-4 sm:p-6">
+      <p>{t("Paid but no ticket? HRTC checks the payment on its own website, and it may send you a one-time code there.")}</p>
+      <a href={HRTC_PAYMENT_STATUS} target="_blank" rel="noreferrer" onClick={() => track("payment")} className="btn btn-primary h-12 sm:justify-self-start">
+        {t("Check on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" />
+      </a>
+      <p className="text-sm text-muted">{t("Checking does not charge anything again. HRTC support can also help: hrtchq@gmail.com.")}</p>
+    </div>
   );
 }
 
@@ -184,7 +159,7 @@ function BusStatus({ today }: { today: string }) {
       </form>
       <div aria-live="polite">
         {error && (
-          <Problem>{t(error)}<div className="mt-4"><button type="button" onClick={() => postForm(serviceStatusForm(query))} className="btn raised-sm">{t("Open on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></button></div></Problem>
+          <Problem>{t(error)}<div className="mt-4"><a href={HRTC_ENQUIRY} target="_blank" rel="noreferrer" className="btn raised-sm">{t("Open on HRTC ")}<ExternalLink className="size-4" aria-hidden="true" /></a></div></Problem>
         )}
         {data?.status === "rejected" && <Problem>{t(`HRTC says: ${data.message}`)}</Problem>}
         {data?.status === "found" && (

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { formatDuration, rupees } from "@/lib/filters";
-import { cleanAlternateStop, concessionDiscount, fareSummary, type Contact, type Passenger } from "@/lib/hrtc/handoff";
+import { concessionDiscount, fareSummary, type Contact, type Passenger } from "@/lib/hrtc/handoff";
 import type { BusService, Place, SeatResponse } from "@/lib/hrtc/types";
 import { DetailList } from "./ticket-card";
 import { useLang } from "./language";
@@ -14,12 +14,11 @@ interface Props {
   seats: SeatResponse;
   passengers: Passenger[];
   contact: Contact;
-  alternateStop: string;
   onEditSeats: () => void;
   onEditPassengers: () => void;
 }
 
-export function BookingSummary({ service: s, from, to, date, seats, passengers, contact, alternateStop, onEditSeats, onEditPassengers }: Props) {
+export function BookingSummary({ service: s, from, to, date, seats, passengers, contact, onEditSeats, onEditPassengers }: Props) {
   const { t, time } = useLang();
   const board = seats.boarding.find((stop) => stop.id === seats.boardId);
   const drop = seats.dropping.find((stop) => stop.id === seats.dropId);
@@ -34,7 +33,6 @@ export function BookingSummary({ service: s, from, to, date, seats, passengers, 
     ["Service number", s.number],
     ["Bus type", s.busType],
     ["Board at", [board?.time, board?.name].filter(Boolean).join(" ")],
-    ["Alternate boarding point", cleanAlternateStop(alternateStop).trim()],
     ["Get off at", [drop?.time, drop?.name].filter(Boolean).join(" ")],
     ["Journey time", formatDuration(s.durationMinutes)],
     ["Depot", s.depot],
@@ -97,7 +95,7 @@ export function BookingSummary({ service: s, from, to, date, seats, passengers, 
       </section>
 
       {seats.layout.cancellationNote && <p className="pressed rounded-xl p-4 text-sm font-semibold">{time(seats.layout.cancellationNote)}</p>}
-      <p className="text-sm text-muted">{t("Paying on HRTC opens a new tab and holds your seats there. The ticket is confirmed only after payment.")}</p>
+      <p className="text-sm text-muted">{t("Check these details: you will type them on HRTC's page. The ticket is confirmed only after HRTC takes the payment.")}</p>
     </div>
   );
 }

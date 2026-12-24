@@ -6,9 +6,8 @@ import { ArrowLeft, CheckCircle2, ExternalLink, LoaderCircle, X } from "lucide-r
 import { busLabel, track } from "@/lib/analytics/track";
 import { formatDate } from "@/lib/dates";
 import { rupees } from "@/lib/filters";
-import { readHold, saveHold, seatsFree } from "@/lib/hold";
 import {
-  ALTERNATE_STOP_MAX, buildHandoff, concessionDiscount, cleanAlternateStop, focusHandoff, startHandoff, validateBooking,
+  buildHandoff, concessionDiscount, focusHandoff, startHandoff, validateBooking,
   type BookingErrors, type Contact, type Gender, type Handoff, type Passenger,
 } from "@/lib/hrtc/handoff";
 import type { BusService, Place, Seat, SeatQuery, SeatResponse, StopOption } from "@/lib/hrtc/types";
@@ -16,7 +15,6 @@ import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { useApi } from "@/lib/use-api";
 import { BookingSummary } from "./booking-summary";
 import { Field } from "./field";
-import { HoldPanel } from "./hold-panel";
 import { SeatMap } from "./seat-map";
 import { useLang } from "./language";
 
@@ -27,7 +25,7 @@ import { forgetPassengers, readSaved, savePassengers, type SavedPerson } from "@
 type Step = "seats" | "passengers" | "summary" | "handoff";
 
 const TITLES: Record<Step, string> = { seats: "Choose seats", passengers: "Passenger details", summary: "Check your booking", handoff: "Pay on HRTC" };
-type Status = "opening" | "sent" | "blocked" | "closed" | "timeout";
+type Status = "opening" | "sent" | "blocked";
 import { useViewingBus } from "./viewing";
 import { InAppNotice } from "./in-app-notice";
 
@@ -52,13 +50,10 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
   const [saved, setSaved] = useState(readSaved);
   const [remember, setRemember] = useState(saved !== null);
   const paused = useAlerts().feed?.paused;
-  const [alternateStop, setAlternateStop] = useState("");
   const [errors, setErrors] = useState<BookingErrors>({});
   const [limit, setLimit] = useState("");
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const [status, setStatus] = useState<Status>("opening");
-  const bus = `${service.serviceId}|${date}`;
-  const [hold, setHold] = useState(() => readHold(bus));
   const [tabClosed, setTabClosed] = useState(false);
 
   const query: SeatQuery = {
@@ -122,7 +117,6 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
     setTabClosed(false);
     void startHandoff(booking).then((result) => {
       setStatus(result);
-      if (result === "sent") setHold(saveHold(bus, passengers.map((p) => p.seat)));
       track("handoff", { ...journey, outcome: result });
     });
   }
@@ -161,19 +155,11 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
 
   /** Runs straight from the click, or the browser blocks the new tab. */
   function pay() {
-    const booking = buildHandoff({ query, fromName: from.name, toName: to.name, seats: data!, passengers, contact, alternateStop });
+    const booking = buildHandoff(query);
     setHandoff(booking);
     open(booking);
     go("handoff");
     track("pay", { ...journey, n: passengers.length });
-  }
-
-  /** Back to a fresh seat map. The seat just sent shows there as booked. */
-  function chooseAgain() {
-    setPassengers([]);
-    setLimit("");
-    reload();
-    go("seats");
   }
 
   /** Clears a field's message as soon as it is edited. */
@@ -222,15 +208,7 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
           {step === "seats" && data?.layout.supported && (
             <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div className="grid gap-4 md:order-2">
-                {hold && !seatsFree(data.layout, hold.seats) && (
-                  <div className="pressed rounded-xl p-4 text-sm">
-                    <p className="font-semibold">{t(`Seat ${hold.seats.join(", ")} may still be held from your last try. Unpaid seats are usually freed after 15 to 20 minutes.`)}</p>
-                    <button type="button" onClick={reload} className="btn raised-sm mt-3">{t("Refresh seats")}</button>
-                  </div>
-                )}
                 <StopSelect label="Board at" stops={data.boarding} value={data.boardId} onChange={(boardId) => changeStop({ boardId })} />
-                <Field label="Alternate boarding point (optional)" name="alternate-stop" value={alternateStop} onChange={(v) => setAlternateStop(cleanAlternateStop(v))}
-                  maxLength={ALTERNATE_STOP_MAX} autoComplete="off" hint="Confirm it with the enquiry desk at the starting bus station. HRTC does not guarantee it." />
                 <StopSelect label="Get off at" stops={data.dropping} value={data.dropId} onChange={(dropId) => changeStop({ dropId })} />
                 {data.concessions.length > 1 && (
                   <div>
@@ -300,12 +278,12 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
                 <span>{t("Remember these passengers on this device")}<span className="block text-sm font-normal text-muted">{t("Kept only in this browser. Leave this off on a shared phone.")}</span></span>
               </label>
               {errors.form && <p role="alert" className="font-bold text-accent">{t(errors.form)}</p>}
-              <p className="text-sm text-muted">{t("These details go straight from your browser to HRTC. Pahadi Bus does not receive or store them.")}</p>
+              <p className="text-sm text-muted">{t("These details stay on this device. HRTC no longer accepts them from another website, so you will type them on its own page.")}</p>
             </form>
           )}
 
           {step === "summary" && data && (
-            <BookingSummary service={service} from={from} to={to} date={date} seats={data} passengers={passengers} contact={contact} alternateStop={alternateStop}
+            <BookingSummary service={service} from={from} to={to} date={date} seats={data} passengers={passengers} contact={contact}
               onEditSeats={() => go("seats")} onEditPassengers={() => go("passengers")} />
           )}
 
@@ -314,31 +292,35 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               {status === "opening" && <LoaderCircle className="mx-auto size-12 animate-spin text-primary" aria-hidden="true" />}
               {status === "sent" && <CheckCircle2 className="mx-auto size-12 text-primary" aria-hidden="true" />}
               <h3 className="mt-4 text-2xl font-bold">
-                {t({ opening: "Opening HRTC", sent: "Finish in the HRTC tab", blocked: "Your browser blocked the HRTC tab", closed: "The HRTC tab was closed", timeout: "HRTC is taking too long" }[status])}
+                {t({ opening: "Opening HRTC", sent: "Finish in the HRTC tab", blocked: "Your browser blocked the HRTC tab" }[status])}
               </h3>
               <p className="mt-2 text-muted">
                 {status === "sent"
-                  ? t("Check the details there, then pay. Your seat is confirmed only when HRTC issues the ticket.")
-                  : status === "opening" ? t("Your seats and passenger details will load in a new tab.") : t("Nothing has been paid. You can open it again.")}
+                  ? t("HRTC now takes bookings only on its own website. Find your bus there, choose your seat and pay.")
+                  : status === "opening" ? t("Opening your route on HRTC.") : t("Allow pop-ups for this site, then try again.")}
               </p>
+              {status === "sent" && data && (
+                <p className="raised mt-4 rounded-2xl p-4 text-sm font-semibold">
+                  {t(`Service ${service.number}, ${time(service.departure)} — seats ${passengers.map((p) => p.seat).join(", ")}`)}
+                </p>
+              )}
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                {status !== "opening" && status !== "sent" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">{t("Open HRTC")}</button>}
+                {status === "blocked" && <button type="button" onClick={() => open(handoff)} className="btn btn-primary">{t("Open HRTC")}</button>}
                 {status === "sent" && <button type="button" onClick={() => setTabClosed(!focusHandoff())} className="btn btn-primary">{t("Go to the HRTC tab")}</button>}
                 {status === "sent" && <Link href="/ticket" className="btn raised-sm">{t("Find my ticket")}</Link>}
               </div>
-              {status === "sent" && tabClosed && <p role="alert" className="mt-4 text-sm font-bold text-accent">{t("The HRTC tab was closed. If you did not pay, use the steps below.")}</p>}
-              {status === "sent" && hold && <HoldPanel key={hold.at} hold={hold} seatsUrl={`/api/seats?${params}`} onResend={() => open(handoff)} onOtherSeat={chooseAgain} />}
+              {status === "sent" && tabClosed && <p role="alert" className="mt-4 text-sm font-bold text-accent">{t("The HRTC tab was closed. Open it again from the button above.")}</p>}
               {status === "sent" && (
                 <ul className="raised mt-5 grid gap-3 rounded-2xl p-5 text-left text-sm">
-                  <li><b>{t("Session timed out?")}</b> {t("Check if your seat is free above, then send your details again.")}</li>
-                  <li><b>{t("Seat already booked?")}</b> {t("It is held from an earlier try, or someone took it first. Wait, or choose another seat.")}</li>
+                  <li><b>{t("Choose the same seats there.")}</b> {t("If a seat is taken on HRTC's page, pick another one there and pay.")}</li>
+                  <li><b>{t("Holds expire.")}</b> {t("A seat someone leaves unpaid is usually freed after 15 to 20 minutes.")}</li>
                   <li><b>{t("Paid already?")}</b> {t("Do not book again. Find your ticket with its number and your mobile.")} <Link href="/payment-help" className="font-bold text-primary underline underline-offset-4">{t("Paid but no ticket?")}</Link></li>
                 </ul>
               )}
               {status === "sent" && data && (
                 <CalendarLinks trip={{
                   from: from.name, to: to.name, date, departure: service.departure, durationMinutes: service.durationMinutes, busType: service.busType, number: service.number,
-                  board: alternateStop.trim() || (data.boarding.find((s) => s.id === data.boardId)?.name ?? from.name), seats: passengers.map((p) => p.seat),
+                  board: data.boarding.find((s) => s.id === data.boardId)?.name ?? from.name, seats: passengers.map((p) => p.seat),
                 }} />
               )}
             </div>

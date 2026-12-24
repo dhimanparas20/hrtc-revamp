@@ -1,8 +1,6 @@
-import { toHrtcDate } from "../dates";
-import { postForm } from "./post-form";
-import { EMAIL_PATTERN, MOBILE_PATTERN, type Fields } from "./ticket-forms";
+import { EMAIL_PATTERN, MOBILE_PATTERN } from "./ticket-forms";
 import type { SeatQuery, SeatResponse } from "./types";
-import { HRTC_BASE, boardingUrl } from "./urls";
+import { hrtcResultsUrl } from "./urls";
 
 export type Gender = "male" | "female" | "transgender";
 
@@ -19,13 +17,8 @@ export interface Contact {
   email: string;
 }
 
-const GENDER_ID: Record<Gender, string> = { male: "24", female: "25", transgender: "27" };
 const MAX_CHILD_AGE = 11;
 const isAdult = (p: Passenger) => Number(p.age) > MAX_CHILD_AGE;
-
-export const ALTERNATE_STOP_MAX = 30;
-/** HRTC accepts only letters, numbers, spaces and hyphens here. */
-export const cleanAlternateStop = (value: string) => value.replace(/[^A-Za-z0-9 -]/g, "").slice(0, ALTERNATE_STOP_MAX);
 
 export type BookingErrors = Record<string, string>;
 
@@ -72,48 +65,17 @@ export function concessionDiscount(passengers: Passenger[], layout: SeatResponse
   return Math.floor((basic * layout.concessionPercent) / 100);
 }
 
-export interface HandoffInput {
-  query: SeatQuery;
-  fromName: string;
-  toName: string;
-  seats: SeatResponse;
-  passengers: Passenger[];
-  contact: Contact;
-  /** A stop not on HRTC's list. The starting bus station has to confirm it. */
-  alternateStop?: string;
-}
-
 export interface Handoff {
-  sessionUrl: string;
-  action: string;
-  fields: Fields;
+  /** HRTC's own results page for the trip, where the booking is finished. */
+  resultsUrl: string;
 }
 
-export function buildHandoff({ query: q, fromName, toName, seats, passengers, contact, alternateStop = "" }: HandoffInput): Handoff {
-  // The full fare, even with a concession. HRTC takes the discount off itself.
-  const total = passengers.reduce((sum, p) => sum + p.fare, 0);
-  const fields: Fields = [
-    ["ajaxAction", "bookTickets"], ["contextPath", "/oprs-web"], ["refineDays", "0"], ["maxAgeCh", String(MAX_CHILD_AGE)],
-    ["forwardServiceId", q.serviceId], ["fwDepartureDay", "0"], ["fwArrivalDay", "0"],
-    ["categoryIdForward", q.categoryId], ["srvcRtId", q.routeId], ["intraFlag", "null"],
-    ["startPlaceId", q.from], ["fromPlaceName", fromName], ["endPlaceId", q.to], ["toPlaceName", toName],
-    ["txtJourneyDate", toHrtcDate(q.date)], ["txtReturnJourneyDate", ""],
-    ["fwArrivalTime", q.arrival], ["arrivalDay", String(q.arrivalDay)],
-    ["onwardBoardId", seats.boardId], ["onwardDroppingId", seats.dropId], ["concessionId", seats.concessionId],
-    ...Object.entries(seats.layout.formFields),
-    ["currSeatIndex", String(passengers.length)],
-    ["forwardTotalBasicFare", total.toFixed(1)], ["returnTotalBasicFare", "0.0"],
-    ["bookedByName", ""], ["mobileNo", contact.mobile], ["email", contact.email],
-    ...passengers.flatMap((p): [string, string][] => [
-      ["categoryCodeId", isAdult(p) ? "16" : "17"],
-      ["genderCodeId", p.gender ? GENDER_ID[p.gender] : ""],
-      ["passengerName", p.name.trim().toUpperCase()],
-      ["passengerAge", p.age],
-      ["seatDetails", p.seat],
-    ]),
-    ["desiredBoardingPoint", cleanAlternateStop(alternateStop).trim()],
-  ];
-  return { sessionUrl: boardingUrl(q), action: `${HRTC_BASE}/booking/paxInfo.do`, fields };
+/**
+ * Since 25 December 2026 HRTC refuses a booking started on another website, so
+ * the handoff is its own results page, not a form post.
+ */
+export function buildHandoff(query: SeatQuery): Handoff {
+  return { resultsUrl: hrtcResultsUrl(query) };
 }
 
 const TARGET = "hrtc-booking";
@@ -126,51 +88,14 @@ export function focusHandoff(): boolean {
   return true;
 }
 
-function submitHandoff(handoff: Handoff): void {
-  postForm(handoff, TARGET);
-}
-
 /**
- * Opens HRTC in a new tab, waits until HRTC has started its own session there,
- * then posts the booking to that tab. Must be called directly from a click.
+ * Opens HRTC's own results page for the trip in a named tab. The visitor picks
+ * the seat and pays on HRTC's pages, because HRTC no longer accepts a booking
+ * started here. Must be called directly from a click.
  */
-export function startHandoff(handoff: Handoff): Promise<"sent" | "blocked" | "closed" | "timeout"> {
-  const tab = window.open("", TARGET);
+export function startHandoff(handoff: Handoff): Promise<"sent" | "blocked"> {
+  const tab = window.open(handoff.resultsUrl, TARGET);
   if (!tab) return Promise.resolve("blocked");
   hrtcTab = tab;
-  try {
-    tab.document.title = "Opening HRTC";
-    tab.document.body.textContent = "Opening HRTC. Your booking details will load in a moment.";
-  } catch {
-    // The tab is still on HRTC from an earlier attempt.
-  }
-  const wasOnHrtc = !isReadable(tab);
-  tab.location.href = handoff.sessionUrl;
-
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const timer = setInterval(() => {
-      const elapsed = Date.now() - started;
-      if (tab.closed) return finish("closed");
-      // The tab becomes unreadable once HRTC's response, with its session cookie, arrives.
-      const ready = wasOnHrtc ? elapsed > 3_000 : !isReadable(tab);
-      if (ready) {
-        submitHandoff(handoff);
-        return finish("sent");
-      }
-      if (elapsed > 20_000) finish("timeout");
-    }, 150);
-    function finish(result: "sent" | "closed" | "timeout") {
-      clearInterval(timer);
-      resolve(result);
-    }
-  });
-}
-
-function isReadable(tab: Window): boolean {
-  try {
-    return typeof tab.location.href === "string";
-  } catch {
-    return false;
-  }
+  return Promise.resolve("sent");
 }

@@ -56,8 +56,7 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/lib/hrtc/health-log.ts` | Counts every request to HRTC and every page that could not be read |
 | `src/lib/hrtc/ticket-parsers.ts` | The same for tickets and bus status |
 | `src/lib/hrtc/ticket-forms.ts` | Input patterns and form fields. Shared by browser and server |
-| `src/lib/hrtc/handoff.ts` | Validates a booking, builds HRTC's fields, controls the new tab |
-| `src/lib/hrtc/post-form.ts` | Posts a hidden form from the browser |
+| `src/lib/hrtc/handoff.ts` | Booking validation and the link into HRTC's own booking flow |
 | `src/lib/api.ts` | Zod schemas, `respond()`, rate limits, error format |
 | `src/lib/cache.ts` | `cached(key, policy, load)` with memory and Redis |
 | `src/lib/redis.ts` | One lazy client, 15-second cool-down after failure |
@@ -108,17 +107,18 @@ Base URL: `https://online.hrtchp.com/oprs-web`
 | Buses | `POST /forward/booking/avail/services.do` | HTML fragment. Fields go in a form body with a fresh stamp |
 | Boarding points | `POST /ajax/forward/layout/boardPoints.do` | HTML fragment. Same body contract. Starts the guest session |
 | Seat map | `POST /ajax/forward/layout/view.do` | HTML fragment. Same body contract. Needs that session cookie |
-| Submit booking | `POST /booking/paxInfo.do` | Needs that session. **Holds seats** |
-| Ticket lookup | `POST /tickets/status.do?isTranxSuccess=1&pnrSearch=1` | HTML |
+| Submit booking | `POST /booking/paxInfo.do` | **Holds seats. Refuses forms started on another website (25 Dec 2026)** |
+| Ticket lookup | `POST /tickets/status.do?isTranxSuccess=1&pnrSearch=1` | HTML. Same refusal: link to HRTC's enquiry page instead |
 | Bus status | `POST /tickets/status/serviceDetails.do` | HTML |
-| Payment status | `POST /trxn/status/generate/otp.do` | May send a code. Browser only |
-| Start cancellation | `POST /booking/generate/otp.do?otpType=2` | May send a code. Browser only |
+| Payment status | `GET /trxn/status/generate/otp.do` | HRTC's own page. May send a code |
+| Start cancellation | `GET /guest/ticket/cancel.do` | HRTC's own page |
 
 Details that are easy to miss:
 
 - Dates are `dd/MM/yyyy`. The app uses `YYYY-MM-DD` and converts with `toHrtcDate`.
 - "Today" means today in India. Use `todayInIndia()`, never the server's local date.
 - Since 24 December 2026, HRTC shows automated visitors a browser check (status 200 with a script, or 403 "Please reload the page to continue"). `request()` reports it as `blocked`. The owner decides whether to work around it; HRTC's AWS load balancer and WAF can hard-block clients that try.
+- Since 25 December 2026, HRTC also refuses requests to `paxInfo.do` and the ticket forms that start on another website (the `Referer` and fetch-metadata headers, which a page cannot hide). The site therefore links to HRTC's own pages for booking, tickets, payment and cancellation, and never posts a form to HRTC.
 - The search, boarding and seat-map fields travel as a **form body** with a fresh millisecond stamp (`parameter1` and `X`, plus `actionType=bookTickets`), the way HRTC's own pages send them. The same fields in the URL query are ignored, which looks like an empty search. `stamps()` in `client.ts` builds them.
 - When `FETCHER_URL` and `FETCHER_SECRET` are set, `client.ts` reads HRTC through the browser fetcher instead of plain requests, and a block is still reported as `blocked`. Ticket lookups never go through the fetcher: they carry a ticket number and a mobile number.
 - Without a session, HRTC returns status 200 with a small timeout page, not an error status.
@@ -133,18 +133,50 @@ Details that are easy to miss:
 - Return trips are booked as two one-way trips.
 - Ticket pages mix three table styles. `readRows` in `ticket-parsers.ts` handles all three.
 
+## When HRTC changes its behaviour
+
+HRTC changed things three times in two days (December 2026), so expect more. What each change looked like and what fixed it:
+
+| Date | Change | The signal | What worked |
+|---|---|---|---|
+| 24 Dec 2026 | A browser check: a JavaScript proof-of-work on `/oprs-web/browser-check` refuses plain server requests | 403 "Please reload the page to continue", or 200 with a spinner page | The browser fetcher (`fetcher/`) reads HRTC through real Chromium |
+| 25 Dec 2026 | The search, boarding and seat fields must be a form body with a fresh stamp | A list page with filters but no buses, or "Please select onward journey date greater than…" | `stamps()` in `client.ts`; the fields no longer travel in the URL |
+| 25 Dec 2026 | Booking and ticket forms refuse requests started on another website | "This request was started on another website" | Links to HRTC's own pages; this site never posts a form to HRTC |
+
+### Diagnosing the next one
+
+1. **Classify it first.** The app already knows `blocked` (HRTC refuses this server), `changed` (a parser did not recognise the page) and `unavailable`. The admin health page counts all three per HRTC page.
+2. **Rule out a markup change.** Run the same flow in a real browser on HRTC's own site: click a popular-route link, set the date with `jQuery(el).datepicker("setDate", "+1d")`, click Search. If a user's flow works while the app fails, it is a client check, not new markup.
+3. **Compare the served page with the parser's markers** (`#ForwardResults`, `.rSetForward`, `bt`, `stcount`, `SrvcSelectBtnForward`). Markers there: the parser is fine. Markers gone: save the page in `tests/fixtures` and update the parser.
+4. **Do not trust an empty list at first sight.** HRTC renders a shell that fills by XHR, so "Services: 0" with no rows can be a race, not an answer. Wait until the rows settle before judging. A probe once reported a false "blocked" for exactly this reason.
+5. **Read their JavaScript instead of guessing.** `csrf.js` documents their CSRF token, and the network panel on their own pages shows the exact request shape they accept — copy the body shape from a captured request, never invent one.
+6. **Probe with data that cannot succeed.** A form with `serviceId="0"` can neither book nor hold anything, so it is safe to send when testing what a filter rejects — from a HRTC page for a same-origin test, from the app for a cross-origin one. Never send a probe that could succeed (rule 5).
+7. **Learn the refusal messages.** "Please reload the page to continue" is the browser check. "This request was started on another website" is the origin check. "Your session has expired… Error Code: 0000403" is session or CSRF. A date error or a filters-only list is the form-body contract not met.
+8. **Know what a page cannot beat.** `Referer` and `Sec-Fetch-Site` are set by the browser; no form attribute hides them (tested: `referrerpolicy="no-referrer"` still refused). When a same-origin post passes and a cross-origin one is refused, stop and link to HRTC's own page instead.
+
+### Tools that already exist
+
+- `scripts/hrtc-probe/` runs the visitor flow from any server before hosting there: `docker compose up`, one verdict per mode.
+- `scripts/fetcher-contract.sh` re-checks HRTC's request shapes in about a minute.
+- `scripts/compose-run.sh` builds the whole stack and checks it end to end.
+
+### Standing rules during a change
+
+- Whether to work around a check is the owner's call (see "How HRTC behaves").
+- Ticket lookups never go through the fetcher, and bookings are never submitted by this site: a ticket number, a mobile number and passenger details are personal data (rules 2 and 3).
+- The fetcher is read-only. `paxInfo.do` is the one request that holds a seat, and it is not in the allowlist.
+- After any fix, update the tables in this file the same day, including the probe's README findings.
+
 ## Booking handoff
 
-The order in `startHandoff` matters:
+Since 25 December 2026 HRTC refuses a booking started on another website, so `paxInfo.do` and the ticket forms reject cross-site posts. The handoff is a link, not a form post:
 
-1. Open the named tab directly inside the click handler. Any `await` before it can trigger the pop-up blocker.
-2. Send the tab to the boarding-points URL so HRTC sets its cookie.
-3. Poll until reading the tab's address throws, which means it is on HRTC's origin.
-4. Post the form to the same tab.
+1. `Pay on HRTC` calls `window.open` directly inside the click handler, which is why any `await` before it would trip the pop-up blocker.
+2. It opens HRTC's own results page for the trip (`hrtcResultsUrl`), where the visitor finds their bus, chooses the seat and pays on HRTC's pages.
 
-HRTC holds the seat once step 4 reaches it, and refuses the same seat again, even from the same browser. Unpaid seats have come back after 15 to 20 minutes. `HoldPanel` therefore allows another send only after the live seat map shows the seat as free. Do not add a direct resend button.
+Do not add `noopener` to that window: the app needs the reference to focus the tab again. This app never submits a booking, so nothing can hold a seat from here. A seat left unpaid on HRTC usually frees after 15 to 20 minutes; the handoff screen says so, but do not add a resend button.
 
-Do not add `noopener` to that window. The app needs the reference to it. If the target host changes, update `form-action` in `next.config.ts` too.
+The ticket, payment and cancel tools link to HRTC's own pages (`HRTC_ENQUIRY`, `HRTC_PAYMENT_STATUS`, `HRTC_CANCEL`) for the same reason. Never post a form to HRTC from this site again: it is refused.
 
 ## Caching
 
@@ -258,9 +290,9 @@ Do not add `noopener` to that window. The app needs the reference to it. If the 
 
 ## Not yet proven
 
+- A full booking through the new handoff: a visitor picking the seat and paying on HRTC's own page, reached from this site's link.
 - A concession booking on HRTC's payment page.
 - Parsing a paid ticket. The fixture is based on HRTC's pre-payment page.
-- HRTC's one-time code and cancellation screens after the first form.
 - Child fares, sleeper decks and whole-vehicle layouts.
 
 <!-- BEGIN:nextjs-agent-rules -->

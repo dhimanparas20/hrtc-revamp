@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HrtcParseError } from "@/lib/hrtc/parsers";
-import { cancelForm, paymentStatusForm, serviceStatusForm, ticketForm } from "@/lib/hrtc/ticket-forms";
+import { serviceStatusForm, ticketForm } from "@/lib/hrtc/ticket-forms";
 import { parseServiceStatus, parseTicket } from "@/lib/hrtc/ticket-parsers";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}.html`, import.meta.url), "utf8");
@@ -42,15 +42,9 @@ describe("bus status page", () => {
 describe("HRTC forms", () => {
   it("never puts personal details in the URL", () => {
     const forms = [
-      ticketForm("a1234567", "6000000000"), cancelForm("a1234567", "6000000000"),
-      paymentStatusForm({ by: "mobile", mobile: "6000000000", date: "2026-12-20" }),
-      paymentStatusForm({ by: "email", email: "test@example.com", date: "2026-12-20" }),
+      ticketForm("a1234567", "6000000000"),
       serviceStatusForm({ by: "ticket", ticket: "a1234567" }),
     ];
     for (const f of forms) expect(f.action).not.toMatch(/1234567|6000000000|example/i);
-  });
-  it("sets one search type", () => {
-    const f = Object.fromEntries(paymentStatusForm({ by: "email", email: "test@example.com", date: "2026-12-20" }).fields);
-    expect(f).toMatchObject({ txnSearchEmail: "1", txnSearchMob: "0", txnSearchObr: "0", tranxDate: "20/12/2026", mobileNo: "0" });
   });
 });

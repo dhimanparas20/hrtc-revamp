@@ -23,8 +23,8 @@ const GRAPH = [
 
 const STEPS = [
   ["Pick a bus", "Compare every HRTC departure by time, fare and seats left."],
-  ["Pick a seat", "See the live seat map and add passenger details."],
-  ["Pay on HRTC", "Your booking opens on HRTC, which takes payment and issues the ticket."],
+  ["Pick a seat", "See the live seat map and plan your journey here first."],
+  ["Pay on HRTC", "HRTC now books only on its own site. We open it at your route; pick your seat and pay there."],
 ] as const;
 
 export default async function Home() {
