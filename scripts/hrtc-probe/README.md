@@ -40,33 +40,33 @@ costs cents.
 
 ## Findings — 24 December 2026
 
-Same search (ISBT Shimla → Delhi ISBT, 25/12/2026) within minutes of each other:
+Same search (ISBT Shimla → Delhi ISBT, 25/12/2026), from the Hostinger
+datacenter IP, real Chromium driven end to end:
 
-| Client | Result |
-|---|---|
-| Datacenter IP, headless Chrome (`HeadlessChrome` UA) | PoW passed, search served **0 services** |
-| Datacenter IP, **headed** Chrome (clean `Chrome/161` UA) | PoW passed, search served **0 services** |
-| Residential IP, real browser | **22 services, 581 seats** |
-| Datacenter IP, plain fetch with the browser's own cookie | Hard 403 "Please reload the page to continue." |
-
-So HRTC's gate passes fine from a datacenter, but the **data layer serves
-datacenter requests a fake-empty page** (HTTP 200 with zero buses), keyed to the
-IP class, not the browser. Headless-vs-headed makes no difference. A fetcher
-service on a cloud host gets real-looking but empty data; only non-datacenter
-IPs receive actual availability. The browser-earned cookie does not work on
-plain fetches, so every data call must also run inside a real browser.
+- **Headless and headed both PASS**: 22 services, 581 seats, seat view works.
+- The page served to the datacenter carries every marker the app's parser
+  reads (`#ForwardResults`, `.rSetForward` rows with `bt`/`stcount`,
+  `SrvcSelectBtnForward`), identical to a residential capture. HRTC's markup
+  has not changed.
+- **Earlier "0 services" results here were a probe bug, not a block**: the
+  results page renders its shell with "Services: 0" before the bus-list XHR
+  populates it, and the probe read the page mid-shell. The corrected probe
+  waits for the rows to settle.
+- **Plain fetches are still refused** (403 "Please reload the page to
+  continue."), even with the browser's own cookie. Every HRTC call must run
+  inside a real browser; a warm Playwright pool on this server is enough.
 
 ## Reading the verdict
 
-- **Both modes PASS** — a fetcher service on this box will work; the IP is not
-  the problem. `probe-result.json` → `sessionReplay` says whether plain fetches
-  can reuse the browser's cookie (`realPage: true`) or every call must go
-  through Chrome.
-- **Headless BLOCKED, headed PASS** — the check looks at headless markers. The
-  service must run headed Chrome under xvfb.
-- **Both BLOCKED** — HRTC (or its AWS WAF) filters the datacenter IP itself.
-  Stop there: the next step would be proxies, which is a different decision
-  about cost and about the site's relationship with HRTC, not a bigger server.
+- **PASS** — HRTC serves this host through a real browser. The fetcher service
+  can run here. `sessionReplay` says whether plain fetches can reuse the
+  browser's cookie (they cannot), so every call runs inside the browser.
+- **BLOCKED with rows never settling** — HRTC (or its AWS WAF) is treating the
+  client differently after all. Compare the `markers` in `probe-result.json`
+  with a residential capture to see which side changed.
+- A PASS here is a fact about today. HRTC is actively reworking its setup
+  (the browser check appeared 24 December 2026), so re-run this before
+  building anything, and after any change in HRTC's behaviour.
 
 Nothing here changes the app. The probe is a measurement, and every fact it
 records goes stale the moment HRTC changes its setup again.
