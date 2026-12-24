@@ -384,7 +384,7 @@ src/
     admin/              Panel charts, forms and navigation
   lib/
     hrtc/               Everything that knows about HRTC
-      client.ts         Server requests and cache TTLs
+      client.ts         Server requests, the fetcher switch and cache TTLs
       parsers.ts        Stops, buses, boarding points, seat maps
       html.ts           Finds elements in HRTC's pages
       health-log.ts     Counts requests and unreadable pages
@@ -406,8 +406,13 @@ src/
     api.ts              Input schemas and error responses
     cache.ts redis.ts rate-limit.ts
     dates.ts filters.ts trip.ts use-api.ts
+fetcher/                The browser service that reads HRTC's pages
+  server.mjs            Warm Chromium pool, sticky seat sessions, allowlist
+  validate.mjs          The pages it may fetch (never the ticket page)
+scripts/hrtc-probe/     A one-off probe for testing a server's IP against HRTC
 tests/                  Unit tests and HRTC page fixtures
 docs/screenshots/       Images in this file
+Dockerfile compose.yml  The self-hosting image and stack
 ```
 
 [AGENTS.md](AGENTS.md) covers conventions, HRTC's behaviour and change checklists.
@@ -423,6 +428,13 @@ npm run build
 
 Tests use saved HRTC pages in `tests/fixtures`, so they need no network. They cover parsing, booking validation, the handoff, ticket forms, caching and Redis failure. Fixtures contain no real passenger data.
 
+Two scripts check the live pieces when they need a network:
+
+```bash
+sh scripts/compose-run.sh        # builds and starts the whole stack, then checks it
+sh scripts/fetcher-contract.sh   # checks the fetcher against HRTC's current request shapes
+```
+
 GitHub Actions runs the tests, types, lint, build and `npm audit` on every push. A second workflow opens the live site every hour and fails when it does not answer or when HRTC changes a page.
 
 Vercel builds each push but puts it live only after the `checks` job passes (Settings, Build and Deployment, Deployment Checks). Do not require the hourly `check` job there, because it does not run on a push.
@@ -435,25 +447,35 @@ Vercel builds each push but puts it live only after the `checks` job passes (Set
 2. Add `REDIS_URL` under Environment Variables for the admin panel, analytics, alerts and a shared cache, plus `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 3. Deploy. After that, every push to `main` deploys by itself. [`vercel.json`](vercel.json) runs functions in Mumbai (`bom1`).
 
-### Docker
+### One server with Docker (app + browser fetcher + Redis)
+
+Since 24 December 2026 HRTC answers plain server requests with 403, so the stack
+includes a small browser service (`fetcher/`) that reads HRTC's pages through
+real Chromium. The app talks to it over the Docker network with a shared
+secret; the fetcher is never published to the outside.
 
 ```bash
-docker compose up --build -d
+cp .env.example .env    # then fill in at least FETCHER_SECRET
+docker compose up -d --build
 ```
 
-To run Redis alongside the app, add this to `.env`:
+`compose.yml` brings up three services: the app (published on `APP_PORT`,
+default 3000), the fetcher (private) and Redis (private, with a volume). Every
+env var in `.env.example` is passed through to the app. Point your reverse proxy
+with HTTPS at `APP_PORT`. The proxy must overwrite `X-Forwarded-For`, because
+rate limits rely on it.
 
-```bash
-REDIS_URL=redis://redis:6379
-```
+Notes:
 
-Then start both:
-
-```bash
-docker compose --profile redis up --build -d
-```
-
-The app container runs as a non-root user with a read-only filesystem, no Linux capabilities and a health check. Put a reverse proxy with HTTPS in front of it. The proxy must overwrite `X-Forwarded-For`, because rate limits rely on it.
+- **The fetcher only reads.** It never submits a booking, and the ticket status
+  page is not in its allowlist: a ticket number and a mobile number are personal
+  data that must not pass through another server. Ticket lookups run directly
+  from the app, and while HRTC blocks them the ticket page points people to
+  HRTC's own site.
+- Without `FETCHER_URL` and `FETCHER_SECRET` set (the Vercel setup), the app
+  calls HRTC directly, exactly as before. The two deployments differ only in
+  those two env vars.
+- `scripts/hrtc-probe` can re-test any server before you host the stack there.
 
 ## Security and privacy
 

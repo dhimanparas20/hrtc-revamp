@@ -6,9 +6,10 @@ export const HRTC_BASE = "https://online.hrtchp.com/oprs-web";
 export const HRTC_CHECK = "/oprs-web/browser-check";
 export const HRTC_HOME = `${HRTC_BASE}/guest/home.do?h=1`;
 
-/** Opening this URL also starts the HRTC guest session that a booking needs. */
-export function boardingUrl(q: SeatQuery): string {
-  return `${HRTC_BASE}/ajax/forward/layout/boardPoints.do?${new URLSearchParams({
+/** The fields that open a bus's boarding points. HRTC's own pages send them as
+ * a form body, so the server does too; the handoff tab opens them as a URL. */
+export function boardingFields(q: SeatQuery): Record<string, string> {
+  return {
     ajaxAction: "fw",
     txtJourneyDate: toHrtcDate(q.date),
     serviceId: q.serviceId,
@@ -19,5 +20,10 @@ export function boardingUrl(q: SeatQuery): string {
     rtDepartuteTime: q.departure,
     fwArrivalTime: q.arrival,
     arrivalDay: String(q.arrivalDay),
-  })}`;
+  };
+}
+
+/** Opening this URL also starts the HRTC guest session that a booking needs. */
+export function boardingUrl(q: SeatQuery): string {
+  return `${HRTC_BASE}/ajax/forward/layout/boardPoints.do?${new URLSearchParams(boardingFields(q))}`;
 }

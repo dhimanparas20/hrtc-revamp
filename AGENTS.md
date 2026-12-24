@@ -42,12 +42,15 @@ Open the development server at `localhost`, not `127.0.0.1`, which Next.js block
 
 ```text
 Component -> useApi / fetch -> app/api route -> lib/api respond()
-          -> lib/hrtc/client -> cached() -> HRTC -> parser -> typed result
+          -> lib/hrtc/client -> cached() -> HRTC or the fetcher -> parser -> typed result
 ```
+
+`FETCHER_URL` picks the middle hop: when it is set, `client.ts` asks the browser fetcher service to read HRTC's pages instead of calling HRTC directly. The parsers, cache and error handling are the same either way.
 
 | File | Responsibility |
 |---|---|
-| `src/lib/hrtc/client.ts` | The only server code that calls HRTC. Timeout, error codes, TTLs |
+| `src/lib/hrtc/client.ts` | The only server code that calls HRTC, or the fetcher when `FETCHER_URL` is set. Timeout, error codes, TTLs |
+| `fetcher/server.mjs` | The browser service that reads HRTC's pages on our own server, behind a shared secret. Only allowlisted pages, never the ticket page |
 | `src/lib/hrtc/parsers.ts` | Pure functions from HTML to types for stops, buses, boarding and seats |
 | `src/lib/hrtc/html.ts` | Small wrapper over css-select and domutils. Parsers use only this to read HTML |
 | `src/lib/hrtc/health-log.ts` | Counts every request to HRTC and every page that could not be read |
@@ -102,9 +105,9 @@ Base URL: `https://online.hrtchp.com/oprs-web`
 |---|---|---|
 | Starting stops | `GET /guest/home.do?h=1` | Embedded in the page as `var jsondata` |
 | Destinations | `GET /ajax/endPlaces/load.do?startPlaceId=` | JSON |
-| Buses | `POST /forward/booking/avail/services.do` | HTML. No session needed |
-| Boarding points | `GET /ajax/forward/layout/boardPoints.do` | HTML. **Starts the guest session** |
-| Seat map | `POST /ajax/forward/layout/view.do` | Needs that session cookie |
+| Buses | `POST /forward/booking/avail/services.do` | HTML fragment. Fields go in a form body with a fresh stamp |
+| Boarding points | `POST /ajax/forward/layout/boardPoints.do` | HTML fragment. Same body contract. Starts the guest session |
+| Seat map | `POST /ajax/forward/layout/view.do` | HTML fragment. Same body contract. Needs that session cookie |
 | Submit booking | `POST /booking/paxInfo.do` | Needs that session. **Holds seats** |
 | Ticket lookup | `POST /tickets/status.do?isTranxSuccess=1&pnrSearch=1` | HTML |
 | Bus status | `POST /tickets/status/serviceDetails.do` | HTML |
@@ -116,6 +119,8 @@ Details that are easy to miss:
 - Dates are `dd/MM/yyyy`. The app uses `YYYY-MM-DD` and converts with `toHrtcDate`.
 - "Today" means today in India. Use `todayInIndia()`, never the server's local date.
 - Since 24 December 2026, HRTC shows automated visitors a browser check (status 200 with a script, or 403 "Please reload the page to continue"). `request()` reports it as `blocked`. The owner decides whether to work around it; HRTC's AWS load balancer and WAF can hard-block clients that try.
+- The search, boarding and seat-map fields travel as a **form body** with a fresh millisecond stamp (`parameter1` and `X`, plus `actionType=bookTickets`), the way HRTC's own pages send them. The same fields in the URL query are ignored, which looks like an empty search. `stamps()` in `client.ts` builds them.
+- When `FETCHER_URL` and `FETCHER_SECRET` are set, `client.ts` reads HRTC through the browser fetcher instead of plain requests, and a block is still reported as `blocked`. Ticket lookups never go through the fetcher: they carry a ticket number and a mobile number.
 - Without a session, HRTC returns status 200 with a small timeout page, not an error status.
 - Rejections also come back as status 200, with the message in `#errorMsg`.
 - `desiredBoardingPoint` is the alternate boarding point: free text, 30 characters, letters, numbers, spaces and hyphens only.

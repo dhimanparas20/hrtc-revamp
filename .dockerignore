@@ -1,8 +1,12 @@
-# Hidden files, including local env files and Git data
-.*
+# Keeps secrets out of the image and the build context small.
 node_modules
+.next
+out
+.git
+.omc
+.env*
+!.env.example
 tests
-coverage
-docs
-*.md
-*.tsbuildinfo
+scripts/hrtc-probe
+fetcher
+*.log

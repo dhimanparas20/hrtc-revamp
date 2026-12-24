@@ -1,38 +1,72 @@
+# The whole site on one server: the Next.js app, the browser fetcher that
+# reads HRTC's pages, and Redis for cache, analytics and admin.
+#
+#   cp .env.example .env   (then fill in at least FETCHER_SECRET)
+#   docker compose up -d --build
+#
+# Point your reverse proxy (Caddy, nginx) at ${APP_PORT}. The fetcher is not
+# published: only the app container can reach it, with the shared secret.
+
 services:
-  web:
-    build:
-      context: .
-      args:
-        SITE_URL: ${SITE_URL:-}
-    image: hrtc-revamp
+  app:
+    build: .
     restart: unless-stopped
-    init: true
     ports:
-      - "${PORT:-3000}:3000"
+      - "${APP_PORT:-3000}:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
-      # Needed for the admin panel, analytics and alerts. For the bundled Redis, start with
-      # "--profile redis" and set REDIS_URL=redis://redis:6379 in .env
-      REDIS_URL: ${REDIS_URL:-}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      # Inside the stack these are fixed; the rest come from .env.
+      REDIS_URL: redis://redis:6379
+      FETCHER_URL: http://fetcher:8080
+      FETCHER_SECRET: ${FETCHER_SECRET:?Set FETCHER_SECRET in .env}
+      SITE_URL: ${SITE_URL:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-    read_only: true
-    tmpfs:
-      - /tmp
-      - /app/.next/cache:uid=1000,gid=1000
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
+      BING_SITE_VERIFICATION: ${BING_SITE_VERIFICATION:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+      fetcher:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  fetcher:
+    build: ./fetcher
+    restart: unless-stopped
+    environment:
+      FETCHER_SECRET: ${FETCHER_SECRET:?Set FETCHER_SECRET in .env}
+      POOL: ${FETCHER_POOL:-2}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   redis:
     image: redis:8-alpine
-    profiles: [redis]
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-ttl"]
+    command: redis-server --save 60 1 --loglevel warning
     volumes:
       - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   redis-data:

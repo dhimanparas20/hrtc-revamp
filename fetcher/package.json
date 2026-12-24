@@ -1,0 +1,16 @@
+{
+  "name": "hrtc-fetcher",
+  "version": "1.0.0",
+  "description": "Reads HRTC's pages through a real browser, for the site's server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
