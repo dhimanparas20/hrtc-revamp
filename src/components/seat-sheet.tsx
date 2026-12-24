@@ -311,11 +311,12 @@ export function SeatSheet({ service, from, to, date, onClose }: Props) {
               </div>
               {status === "sent" && tabClosed && <p role="alert" className="mt-4 text-sm font-bold text-accent">{t("The HRTC tab was closed. Open it again from the button above.")}</p>}
               {status === "sent" && (
-                <ul className="raised mt-5 grid gap-3 rounded-2xl p-5 text-left text-sm">
-                  <li><b>{t("Choose the same seats there.")}</b> {t("If a seat is taken on HRTC's page, pick another one there and pay.")}</li>
-                  <li><b>{t("Holds expire.")}</b> {t("A seat someone leaves unpaid is usually freed after 15 to 20 minutes.")}</li>
+                <ol className="raised mt-5 grid gap-2.5 rounded-2xl p-5 text-left text-sm">
+                  <li><b>{t(`Find service ${service.number} leaving ${time(service.departure)} in the list.`)}</b> {t("The tab that opened shows your route and date.")}</li>
+                  <li><b>{t("Click Select Seats, then Show layout.")}</b> {t("Choose the same seats you picked here. If a seat shows taken, it is usually freed after 15 to 20 minutes, or pick another one there.")}</li>
+                  <li><b>{t("Enter the same passenger details and pay on HRTC.")}</b> {t("The ticket is confirmed when HRTC issues it.")}</li>
                   <li><b>{t("Paid already?")}</b> {t("Do not book again. Find your ticket with its number and your mobile.")} <Link href="/payment-help" className="font-bold text-primary underline underline-offset-4">{t("Paid but no ticket?")}</Link></li>
-                </ul>
+                </ol>
               )}
               {status === "sent" && data && (
                 <CalendarLinks trip={{
