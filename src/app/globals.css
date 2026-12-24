@@ -212,6 +212,25 @@
 @keyframes hs-bob { to { transform: translateY(-2px); } }
 @keyframes hs-turn { to { transform: rotate(1turn); } }
 
+/* Sad bus on the home page while search is closed. */
+.sad {
+  --sad-sky: #a9bcc4; --sad-far: #8399a3; --sad-near: #5f7d6d; --sad-road: #4d5558; --sad-rain: #e7f2f7; --sad-cloud: #6b7b84;
+  .dark & { --sad-sky: #1d2c38; --sad-far: #28404d; --sad-near: #17342c; --sad-road: #252c2f; --sad-rain: #7f9dad; --sad-cloud: #46565f; }
+}
+.sad-rain { animation: sad-rain 1s linear infinite; }
+.sad-tear { opacity: 0; animation: sad-tear 2.2s ease-in infinite; }
+.sad-bus { transform-origin: 320px 285px; animation: sad-sob 1.6s ease-in-out infinite alternate; }
+.sad-lip { transform-box: fill-box; transform-origin: center; animation: sad-lip 0.4s ease-in-out infinite alternate; }
+.sad-eyes { transform-box: fill-box; transform-origin: center; animation: sad-blink 4.5s infinite; }
+.sad-cloud { animation: sad-cloud 6s ease-in-out infinite alternate; }
+.sad-paused * { animation-play-state: paused; }
+@keyframes sad-rain { from { transform: translate(18px, -65px); opacity: 0; } 25% { opacity: 0.8; } to { transform: translate(-36px, 190px); opacity: 0.5; } }
+@keyframes sad-tear { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(92px); opacity: 0; } }
+@keyframes sad-sob { from { transform: scaleY(1); } to { transform: scaleY(0.965); } }
+@keyframes sad-lip { to { transform: translateX(2px); } }
+@keyframes sad-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes sad-cloud { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+
 @media print {
   :root, .dark { --bg: #fff; --surface: #fff; --ink: #000; --muted: #333; --shade: transparent; --shine: transparent; --line: #999; color-scheme: light; }
   header, footer { display: none !important; }

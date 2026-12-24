@@ -80,6 +80,7 @@ Component -> useApi / fetch -> app/api route -> lib/api respond()
 | `src/lib/push/` | Browser notifications. `PUSH_HOSTS` limits where the server may send |
 | `src/app/sw.js/route.ts` | Service worker. Notifications only, never caching |
 | `src/lib/feedback/` | Feedback rules (shared with the browser) and storage |
+| `src/lib/search-open.ts`, `src/components/sorry-notice.tsx` | `SEARCH_OPEN` closes search on every page and shows the sorry notice instead. Closed since 25 December 2026 |
 | `src/lib/routes.ts` | Towns and pairs that have a route page |
 | `src/lib/seo.ts` | Site address, page metadata, questions, structured data |
 | `src/components/clock.ts`, `times.tsx` | The 12-hour (default) and 24-hour choice, and how times are shown |

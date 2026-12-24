@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SearchForm } from "@/components/search-form";
 import { ResultsView } from "@/components/results-view";
+import { SorryNotice } from "@/components/sorry-notice";
+import { SEARCH_OPEN } from "@/lib/search-open";
 import { todayInIndia } from "@/lib/dates";
 import { parseTrip, searchHref } from "@/lib/trip";
 import { T } from "@/components/language";
@@ -8,6 +10,7 @@ import { T } from "@/components/language";
 export const metadata: Metadata = { title: "Buses", robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
+  if (!SEARCH_OPEN) return <SorryNotice />;
   const today = todayInIndia();
   const trip = parseTrip(await searchParams, today);
   if (!trip) {

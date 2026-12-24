@@ -284,4 +284,11 @@ export const HINDI: Record<string, string> = {
   "If an address misuses the site, we may limit it for up to a week. The limit is deleted when it ends.": "अगर कोई IP पता साइट का गलत इस्तेमाल करे, तो हम उसे एक हफ़्ते तक सीमित कर सकते हैं। समय पूरा होने पर यह रोक हटा दी जाती है।",
   "If you tick the box while booking, passenger names, ages, genders, mobile number and email stay in this browser for next time. We never receive them, and you can remove them on the same screen.": "बुकिंग में बॉक्स चुनने पर यात्रियों के नाम, उम्र, लिंग, मोबाइल नंबर और ईमेल अगली बार के लिए इसी ब्राउज़र में रहते हैं। ये हमें कभी नहीं मिलते और उसी स्क्रीन से हटाए जा सकते हैं।",
   "HRTC is not letting other websites load its data right now. Please use HRTC's own website.": "HRTC अभी दूसरी वेबसाइटों को अपनी जानकारी नहीं लेने दे रहा है। कृपया HRTC की अपनी वेबसाइट इस्तेमाल करें।",
+  // While search is closed
+  "Timings for this route are not available right now.": "इस मार्ग का समय अभी उपलब्ध नहीं है।",
+  "Timings and fares for popular routes.": "लोकप्रिय मार्गों का समय और किराया।",
+  "Go to the home page": "होम पेज पर जाएँ",
+  "Sorry, bus search is closed for now": "माफ़ कीजिए, बस खोज अभी बंद है",
+  "HRTC is blocking requests from our site, so we cannot show you its buses, fares or seats.": "HRTC हमारी साइट के अनुरोध रोक रहा है, इसलिए हम आपको उसकी बसें, किराया या सीटें नहीं दिखा सकते।",
+  "We built Pahadi Bus to make your journey easier. It seems HRTC did not like our innovation. We are truly sorry for the trouble.": "पहाड़ी बस हमने आपका सफ़र आसान बनाने के लिए बनाई थी। लगता है HRTC को हमारी यह नई पहल पसंद नहीं आई। आपको हुई परेशानी के लिए हमें दिल से खेद है।",
 };

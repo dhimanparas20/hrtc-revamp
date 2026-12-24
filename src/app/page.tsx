@@ -5,20 +5,25 @@ import { VisitorCount } from "@/components/visitor-count";
 import { HillRoad } from "@/components/hill-road";
 import { HillScene } from "@/components/hill-scene";
 import { SearchForm } from "@/components/search-form";
+import { SorryNotice } from "@/components/sorry-notice";
 import { RouteLinks } from "@/components/route-links";
 import { FaqList, JsonLd } from "@/components/seo";
 import { getPopular } from "@/lib/analytics/popular";
 import { todayInIndia } from "@/lib/dates";
 import { ROUTES } from "@/lib/routes";
+import { SEARCH_OPEN } from "@/lib/search-open";
 import { absolute, faqLd, FAQS, pageMeta, SITE_NAME } from "@/lib/seo";
 import { T } from "@/components/language";
 
 export const metadata = pageMeta("HRTC bus booking, timings and seat maps | Pahadi Bus", "Search HRTC buses across Himachal, compare timings and fares, see live seat maps and arrival weather, then pay on HRTC. Independent site, not HRTC.", "/", true);
 
+/** Answers about booking here make no sense while search is closed. */
+const PAGE_FAQS = SEARCH_OPEN ? FAQS : FAQS.filter(([question]) => !/book|choose my seat/i.test(question));
+
 const GRAPH = [
   { "@type": "WebSite", name: SITE_NAME, url: absolute("/"), inLanguage: "en-IN", description: "Independent search for HRTC buses, fares and seats." },
   { "@type": "WebApplication", name: SITE_NAME, url: absolute("/"), applicationCategory: "TravelApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", creator: { "@type": "Person", name: "dhimanparas20", url: "https://github.com/dhimanparas20" } },
-  faqLd(FAQS),
+  faqLd(PAGE_FAQS),
 ];
 
 const STEPS = [
@@ -32,7 +37,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd graph={GRAPH} />
-      <section className="relative -mt-20 [body:has(.paused-notice)_&]:mt-3">
+      {SEARCH_OPEN ? <section className="relative -mt-20 [body:has(.paused-notice)_&]:mt-3">
         <div className="relative isolate pt-32 sm:pt-36">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <h1 className="max-w-3xl text-[clamp(2.3rem,7vw,4.5rem)] leading-[1.02] font-extrabold tracking-tight">
@@ -49,10 +54,10 @@ export default async function Home() {
             <SearchForm today={todayInIndia()} popular={await getPopular()} />
           </div>
         </div>
-      </section>
+      </section> : <SorryNotice />}
       <VisitorCount />
       <UrgentNotices />
-      <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6" aria-labelledby="how">
+      {SEARCH_OPEN && <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6" aria-labelledby="how">
         <h2 id="how" className="text-2xl font-bold sm:text-3xl"><T>How booking works</T></h2>
         <ol className="mt-6 grid gap-5 md:grid-cols-3">
           {STEPS.map(([title, text], i) => (
@@ -65,17 +70,17 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-      </section>
-      <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6" aria-labelledby="routes">
+      </section>}
+      {SEARCH_OPEN && <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6" aria-labelledby="routes">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 id="routes" className="text-2xl font-bold sm:text-3xl"><T>Popular routes</T></h2>
           <Link href="/buses" className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4"><T>All bus routes</T></Link>
         </div>
         <RouteLinks routes={ROUTES.slice(0, 8)} />
-      </section>
+      </section>}
       <section className="mx-auto mt-14 max-w-6xl px-4 sm:px-6" aria-labelledby="faq">
         <h2 id="faq" className="text-2xl font-bold sm:text-3xl"><T>Common questions</T></h2>
-        <FaqList faqs={FAQS} />
+        <FaqList faqs={PAGE_FAQS} />
       </section>
     </>
   );

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Moment } from "@/components/times";
 import { RouteLinks } from "@/components/route-links";
 import { SearchForm } from "@/components/search-form";
+import { SorryNotice } from "@/components/sorry-notice";
 import { FaqList, JsonLd } from "@/components/seo";
 import { addDays, formatDate, todayInIndia } from "@/lib/dates";
 import { formatDuration, rupees } from "@/lib/filters";
@@ -12,6 +13,7 @@ import { getTimetable } from "@/lib/hrtc/client";
 import type { BusService, SearchResult } from "@/lib/hrtc/types";
 import { findRoute, relatedRoutes, routeTitle, type Route } from "@/lib/routes";
 import { absolute, breadcrumbLd, faqLd, pageMeta, type Faq } from "@/lib/seo";
+import { SEARCH_OPEN } from "@/lib/search-open";
 import { searchHref } from "@/lib/trip";
 import { T } from "@/components/language";
 
@@ -74,7 +76,7 @@ export default async function RoutePage({ params }: PageProps<"/buses/[route]">)
       <p className="text-sm font-semibold text-muted"><Link href="/buses" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-ink"><T>All bus routes</T></Link></p>
       <h1 className="text-3xl font-extrabold sm:text-4xl"><T>{`${name} HRTC buses`}</T></h1>
       {found && <p className="mt-3 max-w-2xl text-lg"><T>{found.faqs[0]![1]}</T> <T>{found.faqs[1]![1]}</T></p>}
-      <div className="glass relative z-10 mt-6 rounded-3xl p-4 sm:p-6"><SearchForm today={today} initial={trip} /></div>
+      {SEARCH_OPEN ? <div className="glass relative z-10 mt-6 rounded-3xl p-4 sm:p-6"><SearchForm today={today} initial={trip} /></div> : <SorryNotice inPage />}
 
       <section className="mt-10" aria-labelledby="times">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -82,7 +84,7 @@ export default async function RoutePage({ params }: PageProps<"/buses/[route]">)
             <h2 id="times" className="text-2xl font-bold"><T>{`Timings for ${formatDate(date)}`}</T></h2>
             {result && <p className="mt-1 text-sm text-muted"><T>Read from HRTC on </T><Moment t={Date.parse(result.fetchedAt)} />. <T>Check seats before you travel.</T></p>}
           </div>
-          <Link href={searchHref(trip)} prefetch={false} className="btn btn-primary"><T>See live seats</T></Link>
+          {SEARCH_OPEN && <Link href={searchHref(trip)} prefetch={false} className="btn btn-primary"><T>See live seats</T></Link>}
         </div>
         {found ? (
           <ul className="raised rounded-2xl px-4 sm:px-5">
@@ -96,7 +98,7 @@ export default async function RoutePage({ params }: PageProps<"/buses/[route]">)
             ))}
           </ul>
         ) : (
-          <p className="raised rounded-2xl p-6"><T>{result ? `HRTC lists no buses for ${day}. Try another date above.` : "HRTC could not be reached. Use the search above to try again."}</T></p>
+          <p className="raised rounded-2xl p-6"><T>{!SEARCH_OPEN ? "Timings for this route are not available right now." : result ? `HRTC lists no buses for ${day}. Try another date above.` : "HRTC could not be reached. Use the search above to try again."}</T></p>
         )}
       </section>
 
