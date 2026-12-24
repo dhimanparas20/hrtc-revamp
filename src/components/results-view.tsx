@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronLeft, ChevronRight, Pencil, } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Pencil, } from "lucide-react";
 import { track } from "@/lib/analytics/track";
 import { addDays, formatDate, isBookableDate } from "@/lib/dates";
 import { DEFAULT_ORDER, EMPTY_FILTERS, filterServices, groupServices, type Filters, type Order } from "@/lib/filters";
@@ -14,6 +14,7 @@ import { arrivalHour } from "@/lib/weather/describe";
 import { rememberTrip } from "@/lib/recent";
 import type { WeatherReport } from "@/lib/weather/types";
 import { RouteNotices } from "./alert-notices";
+import { useAlerts } from "./alerts-context";
 import { BusCard } from "./bus-card";
 import { DateStrip } from "./date-strip";
 import { NoBuses } from "./no-buses";
@@ -103,8 +104,9 @@ export function ResultsView({ trip, today }: { trip: Trip; today: string }) {
 const PAGE = 20;
 
 function LegResults({ from, to, date, weather }: { from: Place; to: Place; date: string; weather?: WeatherReport }) {
-  const { data, error, loading, reload } = useApi<SearchResult>(
-    `/api/services?${new URLSearchParams({ from: from.id, to: to.id, date })}`,
+  const paused = useAlerts().feed?.paused;
+  const { data, error, loading, reload, code } = useApi<SearchResult>(
+    paused ? null : `/api/services?${new URLSearchParams({ from: from.id, to: to.id, date })}`,
   );
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [order, setOrder] = useState<Order>(DEFAULT_ORDER);
@@ -128,6 +130,9 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
     return { ...g, total: g.services.length, services: g.services.slice(0, Math.max(0, limit - before)) };
   }).filter((g) => g.services.length);
 
+  if (paused) {
+    return <HrtcBlockedCard />;
+  }
   if (loading) {
     return (
       <div className="mt-6 grid gap-5" role="status">
@@ -137,6 +142,7 @@ function LegResults({ from, to, date, weather }: { from: Place; to: Place; date:
     );
   }
   if (error || !data) {
+    if (code === "blocked") return <HrtcBlockedCard onRetry={reload} />;
     return (
       <Message title="Buses could not be loaded" text={error ?? ""}>
         <button type="button" onClick={reload} className="btn btn-primary">{t("Try again")}</button>
@@ -199,5 +205,19 @@ function Message({ title, text, children }: { title: string; text: string; child
       <p className="mx-auto mt-2 max-w-md text-muted">{t(text)}</p>
       {children && <div className="mt-5 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>
+  );
+}
+
+/** Shown when HRTC is blocking other websites, or the admin has paused the whole search. */
+function HrtcBlockedCard({ onRetry }: { onRetry?: () => void }) {
+  const { t } = useLang();
+  return (
+    <Message
+      title="HRTC is blocking other websites"
+      text="HRTC now requires searches to happen on its own website, so we cannot show its buses here. We are sorry — please search and book on HRTC's website."
+    >
+      <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="btn btn-primary">{t("Search on HRTC's website")}<ExternalLink className="size-4" aria-hidden="true" /></a>
+      {onRetry && <button type="button" onClick={onRetry} className="btn raised-sm">{t("Try again")}</button>}
+    </Message>
   );
 }

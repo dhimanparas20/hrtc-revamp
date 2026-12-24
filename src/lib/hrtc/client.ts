@@ -32,7 +32,9 @@ const ORIGINS: CachePolicy = { freshMs: 12 * HOUR, staleMs: 7 * DAY };
 const DESTINATIONS: CachePolicy = { freshMs: 6 * HOUR, staleMs: 7 * DAY };
 const SERVICES: CachePolicy = { freshMs: 30_000, staleMs: MINUTE };
 // For the public route pages, which show times and fares but no seat counts.
-const TIMETABLE: CachePolicy = { freshMs: 6 * HOUR, staleMs: 18 * HOUR };
+// They carry their own "Read from HRTC on" date, so they can keep serving an
+// old labelled timetable for days while HRTC blocks other websites.
+const TIMETABLE: CachePolicy = { freshMs: 6 * HOUR, staleMs: 7 * DAY };
 const BUS_STATUS: CachePolicy = { freshMs: MINUTE, staleMs: 0 };
 
 async function request(page: HrtcPage, url: string, init: RequestInit = {}): Promise<Response> {

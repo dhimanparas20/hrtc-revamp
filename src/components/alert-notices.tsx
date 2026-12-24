@@ -2,6 +2,7 @@
 
 import { matchesRoute } from "@/lib/alerts/types";
 import type { Place } from "@/lib/hrtc/types";
+import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { ReportCard, UpdateCard } from "./alert-cards";
 import { useAlerts } from "./alerts-context";
 import { useLang } from "./language";
@@ -22,7 +23,10 @@ export function PausedNotice() {
     <div role="alert" className="paused-notice relative z-10 mx-auto mt-3 w-full max-w-6xl px-3">
       <div className="flex items-start gap-3 rounded-2xl bg-accent px-4 py-3 text-bg">
         <span className="text-xl leading-tight" aria-hidden="true">⏸️</span>
-        <p className="font-semibold"><b>{t("Booking is paused.")}</b> {t("HRTC's website is not working properly right now. You can still look up buses. Please try booking again later.")}</p>
+        <p className="font-semibold">
+          <b>{t("Booking is paused.")}</b> {t("HRTC is not letting other websites load its buses right now, so searching here is paused too. We are sorry — please search and book on HRTC's own website.")}{" "}
+          <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="underline underline-offset-4">{t("Open HRTC's website")}</a>
+        </p>
       </div>
     </div>
   );

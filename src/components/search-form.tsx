@@ -5,13 +5,38 @@ import { useRouter } from "next/navigation";
 import { ArrowLeftRight, LoaderCircle, Search } from "lucide-react";
 import { addDays, BOOKING_WINDOW_DAYS } from "@/lib/dates";
 import type { Place } from "@/lib/hrtc/types";
+import { HRTC_HOME } from "@/lib/hrtc/urls";
 import { searchHref, type Trip } from "@/lib/trip";
 import { useApi } from "@/lib/use-api";
 import { PlaceCombobox } from "./place-combobox";
 import { QuickSearches, type PopularList } from "./quick-searches";
+import { useAlerts } from "./alerts-context";
 import { useLang } from "./language";
 
-export function SearchForm({ today, initial, popular }: { today: string; initial?: Trip; popular?: PopularList }) {
+interface Props { today: string; initial?: Trip; popular?: PopularList }
+
+/** The search section. While the admin has paused booking, searching is off here too. */
+export function SearchForm(props: Props) {
+  const paused = useAlerts().feed?.paused;
+  if (paused) return <SearchPausedNotice />;
+  return <SearchFields {...props} />;
+}
+
+/** Replaces the whole search form while booking is paused. */
+function SearchPausedNotice() {
+  const { t } = useLang();
+  return (
+    <div role="alert" className="raised rounded-2xl p-6 text-center sm:p-8">
+      <h2 className="text-xl font-bold">{t("Searching is paused")}</h2>
+      <p className="mx-auto mt-2 max-w-lg text-muted">{t("HRTC is not letting other websites load its buses right now. We are sorry for the trouble — please search and book on HRTC's own website.")}</p>
+      <div className="mt-5 flex justify-center">
+        <a href={HRTC_HOME} target="_blank" rel="noreferrer" className="btn btn-primary">{t("Search on HRTC's website")}</a>
+      </div>
+    </div>
+  );
+}
+
+function SearchFields({ today, initial, popular }: Props) {
   const { t } = useLang();
   const router = useRouter();
   const id = useId();

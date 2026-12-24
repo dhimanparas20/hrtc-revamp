@@ -220,7 +220,7 @@ The first request for something fetches it from HRTC. Later requests get the sav
 | Starting stops | 12 hours | 7 days |
 | Destinations | 6 hours | 7 days |
 | Bus lists, fares, seats left | 30 seconds | 1 minute |
-| Route page timetables | 6 hours | 18 hours |
+| Route page timetables | 6 hours | 7 days |
 | Popular routes | 5 minutes | 1 hour |
 | Bus status by service number | 1 minute | Not served stale |
 | Weather | 1 hour | 3 hours |

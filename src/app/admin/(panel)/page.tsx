@@ -28,7 +28,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/admin">
         <a href={`/admin/export?type=daily&days=${range}`} className="btn raised-sm text-sm">Export CSV</a>
       </PageHead>
       <section aria-label="Booking" className={`mb-5 flex flex-wrap items-center justify-between gap-3 raised rounded-2xl p-4 ${pause ? "outline-2 outline-accent" : ""}`}>
-        <p className="font-semibold">{pause ? <><b className="text-accent">Booking is paused</b> since <Moment t={pause.since} />. Every page shows a banner.</> : <><b>Booking is open.</b> <span className="text-muted">Pause it when HRTC is down. Visitors see a banner and cannot choose seats.</span></>}</p>
+        <p className="font-semibold">{pause ? <><b className="text-accent">Booking is paused</b> since <Moment t={pause.since} />. Every page shows a banner.</> : <><b>Booking is open.</b> <span className="text-muted">Pause it when HRTC is down. Visitors see a banner and cannot search, choose seats or book.</span></>}</p>
         <ActionButton action={pauseAction} values={{ on: pause ? "0" : "1" }} confirm={pause ? undefined : "Pause booking for everyone?"} danger={!pause}>{pause ? "Resume booking" : "Pause booking"}</ActionButton>
       </section>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
