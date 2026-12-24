@@ -5,10 +5,10 @@ FROM node:22-bookworm
 
 WORKDIR /probe
 
-# Chromium with its system libraries, plus xvfb so the same image can also run
-# headed Chrome (closest thing to a person's browser) with `MODE=headed`.
+# Chromium with its system libraries, plus xvfb+xauth so the same image can also
+# run headed Chrome (closest thing to a person's browser) with `MODE=headed`.
 RUN npm install playwright && npx playwright install --with-deps chromium \
-    && apt-get update && apt-get install -y --no-install-recommends xvfb \
+    && apt-get update && apt-get install -y --no-install-recommends xvfb xauth \
     && rm -rf /var/lib/apt/lists/*
 
 COPY probe.mjs ./
